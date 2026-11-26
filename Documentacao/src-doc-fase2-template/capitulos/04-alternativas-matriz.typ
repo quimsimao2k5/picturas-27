@@ -70,6 +70,8 @@ Escala: *Alto / Médio / Baixo* (nível de qualidade que o padrão suporta). As 
 )
 ]
 
+*Nota sobre a matriz.* A medição final confirmou as hipóteses das colunas de ALT-1 e ALT-2, com uma exceção: na capacidade / elasticidade de ALT-2, o paralelismo e o ajuste das réplicas à carga confirmaram-se, mas o débito só subiu 12 %, porque numa só máquina as réplicas repartem o mesmo CPU (H-10, confirmada em parte; capítulo 10).
+
 == Adequação do padrão atual
 
 O *padrão global* (microsserviços com API Gateway e filas no RabbitMQ) continua adequado ao vídeo: dá-lhe desacoplamento, mensagens duráveis e uma fila própria, e é ele que torna possíveis ALT-1 e ALT-2 sem mudar a arquitetura. O *padrão atual do vídeo* é adequado a *um vídeo de cada vez*: cumpre o REQ-VID-EDIT-010 com folga (EV-22) e, com o _ack_ manual, não perde trabalho quando o _worker_ falha (EV-29). Deixa de ser adequado com *vários utilizadores e com a legendagem*: os vídeos são processados um a um (EV-27, REQ-VID-EDIT-011 não cumprido), uma legendagem atrasa um vídeo de 10 s cerca de *141 s* (EV-26) e os recursos não acompanham a carga (EV-28, só 40 % do CPU disponível usado). Concentrar as 3 funcionalidades numa unidade (EV-23) faz ainda com que qualquer mudança ou falha na legendagem afete todos os vídeos (EV-29, EV-31).

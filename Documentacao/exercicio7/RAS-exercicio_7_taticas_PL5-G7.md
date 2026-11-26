@@ -85,7 +85,7 @@
 | **Origem e âmbito do *refactoring*** | Padrão do vídeo, que passa a seguir a decomposição por ferramenta do padrão global. Risco de regressão médio (regras do pipeline sem requisito explícito), mitigado pelos 74 testes da base, que passaram a correr pelos três serviços, e pelo teste de ponta a ponta |
 | **Classe (A/B/C)** | A: os mesmos resultados e a mesma barra de progresso de 0 a 100 % |
 | **Implementação** | Commit `aee398d` no repositório da equipa |
-| **Desvios face à decisão** | Em ALT-1 (Bloco 1) previa-se que o serviço de efeitos recebesse o pipeline inteiro; ficou o `projects` a encadear as etapas (D20). A escrita atómica da legendagem, que estava na orquestração interna do `video_tool`, passou para o próprio serviço |
+| **Desvios face à decisão** | Em ALT-1 (Bloco 1) ficava em aberto quem decidia a etapa seguinte; a equipa escolheu o `projects` (D20), em vez de coreografia entre os serviços, para a ordem do pipeline ficar num só sítio. A escrita atómica da legendagem, que estava na orquestração interna do `video_tool`, passou para o próprio serviço |
 
 ---
 

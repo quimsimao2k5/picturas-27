@@ -36,6 +36,6 @@ As duas decisões foram tomadas pela equipa a partir das táticas do capítulo 7
     [Origem e âmbito do _refactoring_], [*Padrão do vídeo*, que passa a seguir a decomposição por ferramenta do padrão global. Risco de regressão médio (regras do _pipeline_ sem requisito explícito), mitigado pelos 74 testes da base, que passaram a correr pelos três serviços, e pelo teste de ponta a ponta],
     [Classe (A/B/C)], [*A*: os mesmos resultados e a mesma barra de progresso de 0 a 100 %],
     [Implementação (_commits_ / _pull requests_)], [`aee398d`, em `github.com/quimsimao2k5/picturas-27`],
-    [Desvios face à decisão], [Em ALT-1 (capítulo 4) previa-se que o serviço de efeitos recebesse o _pipeline_ inteiro; ficou o `projects` a encadear as etapas, para a ordem do _pipeline_ ficar num só sítio. A escrita atómica da legendagem, que estava na orquestração interna do `video_tool`, passou para o próprio serviço],
+    [Desvios face à decisão], [Em ALT-1 (capítulo 4) ficava em aberto quem decidia a etapa seguinte; a equipa escolheu o `projects` (D20), em vez de coreografia entre os serviços, para a ordem do _pipeline_ ficar num só sítio. A escrita atómica da legendagem, que estava na orquestração interna do `video_tool`, passou para o próprio serviço],
   ),
 )

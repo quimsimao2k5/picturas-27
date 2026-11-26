@@ -20,7 +20,7 @@ Cada candidato tem vários cenários (CAND-1: QS-01 a QS-03; CAND-2: QS-04 a QS-
 
 == Alterações feitas ao capítulo 5
 
-Nenhuma. A medida de QS-06 (M3) já usava a falha aos 55 % do progresso quando os cenários foram caracterizados. A primeira medição da base terminava o serviço aos 20 %; na solução nova, a esse ponto o vídeo ainda está a ser normalizado pelo `video_effects` e a legendagem nem começou. Para testar a falha a meio da legendagem nas duas fases, a equipa passou para 55 % e repetiu o M3 da base (o resultado manteve-se: 100 % dos vídeos afetados).
+Nenhuma alteração aos cenários do capítulo 5. A única mudança foi no momento da falha do M3, feita antes de os cenários serem caracterizados, por isso a medida de QS-06 já usa a falha aos 55 % do progresso. A primeira medição da base terminava o serviço aos 20 %; na solução nova, a esse ponto o vídeo ainda está a ser normalizado pelo `video_effects` e a legendagem nem começou. Para testar a falha a meio da legendagem nas duas fases, a equipa passou para 55 % e repetiu o M3 da base (o resultado manteve-se: 100 % dos vídeos afetados).
 
 == Táticas candidatas
 
