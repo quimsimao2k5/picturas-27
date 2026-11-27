@@ -322,6 +322,6 @@ O **padrão global** (microsserviços com API Gateway e filas no RabbitMQ) conti
 
 | **Ferramenta** | **Tarefas apoiadas** | **Validação pela equipa** |
 |----------------|----------------------|---------------------------|
-| Agente de IA (Claude) | Leitura do código e da configuração, recolha das evidências com ficheiro e linha, proposta do texto das secções 0–3, diagramas (Mermaid), *scripts* e execução das medições inicial e final | As decisões (padrões, alternativas, escolha de ALT-1 + ALT-2) foram tomadas pela equipa a partir de opções apresentadas pelo agente; as evidências são verificáveis no commit `0523102` e nas medições (`Documentacao/medicoes/`); o texto é revisto pela equipa antes de entrar no relatório |
+| Claude | Leitura do código e da configuração, recolha das evidências com ficheiro e linha, ajuda com os diagramas (Mermaid), *scripts* e execução das medições inicial e final | As decisões (padrões, alternativas, escolha de ALT-1 + ALT-2) foram tomadas pela equipa a partir de opções apresentadas pelo agente; as evidências são verificáveis no commit `0523102` e nas medições (`Documentacao/medicoes/`); o texto é revisto pela equipa antes de entrar no relatório |
 
 As decisões tomadas e as alternativas consideradas estão registadas em `Documentacao/CONTEXTO_E_DECISOES_FASE2.md`.
