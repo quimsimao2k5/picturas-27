@@ -119,13 +119,13 @@ No M3, uma falha da legendagem deixou de afetar os outros vídeos na mediana (0 
 
 #tab([Riscos para a preservação funcional e mitigação],
   tabela(
-    colunas: (3.6cm, 1.8cm, 1fr, 4.4cm),
+    colunas: (3.3cm, 2.3cm, 1fr, 4.8cm),
     tamanho: 8pt,
     [Risco], [Funcionalidade afetada], [Mitigação], [Teste de regressão],
     [Mudar a ordem dos efeitos ou deixar de aplicar um efeito ao dividir o _pipeline_ em etapas], [Vídeo], [O `projects` divide o _pipeline_ com as mesmas regras que o `video_tool` usava; os mesmos casos testados em Python e em JavaScript], [`Tools/tests/video_pipeline`; `projects/tests/video-stages.test.js`],
-    [A legendagem deixar de ver o vídeo já cortado, ou a pré-visualização cortar na etapa errada], [Vídeo], [A mesma regra da base para a etapa onde a pré-visualização é cortada], [`test_order_and_preview`, `test_preview_after_temporal_edit`],
-    [A extração de fotogramas deixar de ser o último passo, ou de ler o original quando é a única ferramenta], [Vídeo], [Validação no `projects` mantida; a etapa de extração é sempre a última], [`test_extraction_must_be_terminal_once`, `test_extraction_only_seeks_original_without_transcoding`, `test_captions_run_before_extraction`; `projects/tests/frame-extraction.test.js`],
-    [Saídas parciais ou ficheiros intermédios esquecidos quando uma etapa falha ou é cancelada], [Vídeo], [Escrita atómica em cada serviço; pasta de trabalho apagada no fim, em erro e no cancelamento], [`test_encoder_failure_preserves_previous_output`, `test_model_failure_does_not_publish_partial_output`, `test_extractor_failure_leaves_previous_output`; `Tools/video_common/tests`],
+    [A legendagem deixar de ver o vídeo já cortado, ou a pré-visualização cortar na etapa errada], [Vídeo], [A mesma regra da base para a etapa onde a pré-visualização é cortada], [`test_​order_​and_​preview`, `test_​preview_​after_​temporal_​edit`],
+    [A extração de fotogramas deixar de ser o último passo, ou de ler o original quando é a única ferramenta], [Vídeo], [Validação no `projects` mantida; a etapa de extração é sempre a última], [`test_​extraction_​must_​be_​terminal_​once`, `test_​extraction_​only_​seeks_​original_​without_​transcoding`, `test_​captions_​run_​before_​extraction`; `projects/tests/frame-extraction.test.js`],
+    [Saídas parciais ou ficheiros intermédios esquecidos quando uma etapa falha ou é cancelada], [Vídeo], [Escrita atómica em cada serviço; pasta de trabalho apagada no fim, em erro e no cancelamento], [`test_​encoder_​failure_​preserves_​previous_​output`, `test_​model_​failure_​does_​not_​publish_​partial_​output`, `test_​extractor_​failure_​leaves_​previous_​output`; `Tools/video_common/tests`],
     [A barra de progresso chegar aos 100 % antes do fim, ou recomeçar em cada etapa], [Vídeo], [Progresso calculado sobre o total das etapas; só a última chega aos 100 %], [`Tools/video_common/tests/test_worker.py`],
     [O encadeamento no `projects` partir o caminho das imagens], [Imagem], [O código das imagens não muda; teste de ponta a ponta com imagem e vídeo no mesmo projeto], [`Documentacao/testes_regressao/ponta_a_ponta.py` (casos A e B)],
   ),
