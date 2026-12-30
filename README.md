@@ -447,8 +447,32 @@ picturas-27/
 
 ## 🎬 Video Tools
 
-Besides `trim` and `speed`, projects with videos have two project-wide, video-only tools. Both
+Besides `trim` and `speed`, projects with videos have three project-wide, video-only tools. They
 run inside the video worker; images in the same project skip them.
+
+### Remove silences
+
+Choose **Remove silences**, pick a profile or set the options, and **Save**. **Apply** cuts the
+pauses from every video of the project, sound and picture together.
+
+| Profile      | Silence is below | Shortest pause | Kept around speech |
+| ------------ | ---------------- | -------------- | ------------------ |
+| Gentle       | −40 dB           | 1.0 s          | 250 ms             |
+| **Balanced** | −35 dB           | 0.7 s          | 150 ms             |
+| Aggressive   | −30 dB           | 0.4 s          | 80 ms              |
+
+- Allowed ranges: −60 to −20 dB, 0.3 to 5 s, 0 to 1000 ms. **There is background music** makes
+  the detection listen to the voice frequencies only.
+- **Preview** shows the first 3 s after the cuts and says how much shorter the video gets.
+- A video without sound, without pauses or with more than 95% silence is left unchanged, and
+  the user is told why.
+- Order matters for `trim` and `speed`: a trim placed after this tool uses the times of the
+  shortened video. Picture effects give the same result before or after it.
+- Every cut falls on a frame boundary and is applied to both streams, so sound and picture do
+  not drift apart. Joins have a 10 ms fade to avoid clicks.
+
+Adapted from the Phase 1 submission of group **PL2-G6** (UC-VID-001, see
+[AUTHORS.md](AUTHORS.md)). The review of each cut before applying was not integrated.
 
 ### Automatic subtitles
 

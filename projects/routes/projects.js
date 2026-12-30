@@ -64,7 +64,7 @@ const {
   videoLane,
   unsupportedVideoTools,
   videoOps,
-  validateFrameExtraction,
+  validatePipeline,
   insertPipelineTool,
 } = require("../utils/video");
 const { persistFrameResults } = require("../utils/frameResults");
@@ -1090,7 +1090,7 @@ router.post("/:user/:project/preview/:img", checkSharePermission, requireEditPer
         return res.status(400).jsonp("No tools selected");
       }
 
-      const pipelineError = validateFrameExtraction(project.tools);
+      const pipelineError = validatePipeline(project.tools);
       if (pipelineError) return res.status(400).jsonp(pipelineError);
 
       const previewImg = project.imgs.filter((i) => i._id == req.params.img)[0];
@@ -1425,7 +1425,7 @@ router.post("/:user/:project/tool", checkSharePermission, requireEditPermission,
         .then(async (project) => {
           const tool = { procedure: req.body.procedure, params: req.body.params };
           const tools = insertPipelineTool(project.tools, tool);
-          const pipelineError = validateFrameExtraction(tools);
+          const pipelineError = validatePipeline(tools);
           if (pipelineError) return res.status(400).jsonp(pipelineError);
           project.tools = tools;
 
@@ -1479,7 +1479,7 @@ router.post(
       .then(async (project) => {
         if (!Array.isArray(req.body)) return res.status(400).jsonp("Tools must be an array");
         const tools = req.body.map((tool, position) => ({ ...tool, position }));
-        const pipelineError = validateFrameExtraction(tools);
+        const pipelineError = validatePipeline(tools);
         if (pipelineError) return res.status(400).jsonp(pipelineError);
         project.tools = tools;
 
@@ -1545,7 +1545,7 @@ router.post("/:user/:project/process", checkSharePermission, requireEditPermissi
         return;
       }
 
-      const pipelineError = validateFrameExtraction(project.tools);
+      const pipelineError = validatePipeline(project.tools);
       if (pipelineError) return res.status(400).jsonp(pipelineError);
 
       // Video
@@ -1873,7 +1873,7 @@ router.put(
             _id: prev_tool._id,
           };
 
-          const pipelineError = validateFrameExtraction(project.tools);
+          const pipelineError = validatePipeline(project.tools);
           if (pipelineError) return res.status(400).jsonp(pipelineError);
 
           const updated = await Project.updateIfVersion(

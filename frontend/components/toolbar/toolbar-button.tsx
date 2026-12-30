@@ -184,7 +184,9 @@ export function ToolbarButton({
       project.tools.some((item) => item.procedure === "subtitles");
     const hasExtraction = tool.procedure === "extract_frames" ||
       project.tools.some((item) => item.procedure === "extract_frames");
-    const timeoutMs = hasSubtitles || hasExtraction ? 10 * 60 * 1000 : 10000 * (project.tools.length + 1);
+    const hasSilences = tool.procedure === "remove_silences" ||
+      project.tools.some((item) => item.procedure === "remove_silences");
+    const timeoutMs = hasSubtitles || hasExtraction || hasSilences ? 10 * 60 * 1000 : 10000 * (project.tools.length + 1);
     previewTimer.current = setTimeout(() => {
       previewTimer.current = null;
       setWaiting(false);
@@ -195,7 +197,9 @@ export function ToolbarButton({
           ? "Subtitles are taking longer than expected. The worker may still be downloading the speech model or processing another video. Try again later."
           : hasExtraction
             ? "Frame extraction may process the complete edited video. The worker may still be busy. Try again later."
-            : "The preview took too long to load.",
+            : hasSilences
+              ? "Finding the pauses needs the whole sound of the video. The worker may still be busy. Try again later."
+              : "The preview took too long to load.",
         variant: "destructive",
       });
     }, timeoutMs);

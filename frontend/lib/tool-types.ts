@@ -41,6 +41,14 @@ export interface TrimToolParams {
   imgId: string;
 }
 
+// Silence removal (video only, applies to every video of the project)
+export interface RemoveSilencesParams {
+  threshold: number; // -60 to -20 dB: quieter than this is silence
+  minPause: number; // 0.3 to 5 s: shorter pauses are kept
+  margin: number; // 0 to 1000 ms kept before and after speech
+  music: boolean; // background music: listen for the voice only
+}
+
 // Playback speed (video only), from 0.25x to 5x
 export interface SpeedToolParams {
   factor: number;
@@ -95,6 +103,7 @@ export type ToolParams =
   | SaturationToolParams
   | TrimToolParams
   | SpeedToolParams
+  | RemoveSilencesParams
   | ExpandAiParams
   | ExtractFramesParams
   | object;
@@ -119,6 +128,7 @@ export type ToolNames =
   | "expand_ai"
   | "trim"
   | "speed"
+  | "remove_silences"
   | "subtitles"
   | "extract_frames"
   | "project";

@@ -69,3 +69,17 @@ That is you. Add your names here as you start working on the project:
 - **PG?????** — _name_
 
 _Note: minor improvements and adjustments have also been introduced by the course lecturers._
+
+## Phase 3 integration — 2026/2027
+
+Features of other groups' Phase 1 submissions adapted to this repository (see
+[Video Tools](README.md#-video-tools)); they are not wholesale imports.
+
+**PL2-G6** — removal of silences from spoken videos (UC-VID-001): detection rules, option ranges
+and profiles:
+
+- **PG63923** — António Sousa
+- **PG63926** — Bruno Vale
+- **PG63927** — Bruno Sousa
+- **PG63947** — Diogo Macedo
+- **PG65442** — Sérgio Vieira

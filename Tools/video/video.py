@@ -23,6 +23,7 @@ from pika.exchange_type import ExchangeType
 
 import utils.env as env
 from effects import UnsupportedEffect
+from silence import InvalidSilence
 from video_processor import InvalidSpeed, InvalidTrim, InvalidVideo, process_video
 
 EXCHANGE = "picturas"
@@ -38,6 +39,7 @@ CODES = {
     "invalid_trim": 2003,
     "invalid_video": 2004,
     "invalid_speed": 2005,
+    "invalid_silence": 2006,
 }
 
 
@@ -112,7 +114,7 @@ class VideoWorker:
             },
         })
 
-    def _progress(self, progress, preview, percent):
+    def _progress(self, progress, preview, percent, notice=None):
         if not progress or not progress.get("user"):
             return
         self._publish(WS_QUEUE, {
@@ -124,6 +126,7 @@ class VideoWorker:
             "imgId": progress.get("imgId"),
             "preview": bool(preview),
             "percent": percent,
+            "notice": notice,  # optional message for the user
         })
 
     def callback(self, ch, method, properties, body):
@@ -155,6 +158,8 @@ class VideoWorker:
                     input_uri, output_uri, tools, preview=preview,
                     progress_cb=lambda pct: self._progress(progress, preview, pct),
                 )
+                if result.get("notice"):
+                    self._progress(progress, preview, 100, result["notice"])
                 self._reply_success(msg_id, started, output_uri, result)
                 print(f"[video] msg={msg_id} ok frames={result['frames']} "
                       f"t={(now() - started).total_seconds():.1f}s", flush=True)
@@ -164,6 +169,8 @@ class VideoWorker:
                 self._reply_error(msg_id, started, CODES["invalid_trim"], str(e), input_uri)
             except InvalidSpeed as e:
                 self._reply_error(msg_id, started, CODES["invalid_speed"], str(e), input_uri)
+            except InvalidSilence as e:
+                self._reply_error(msg_id, started, CODES["invalid_silence"], str(e), input_uri)
             except InvalidVideo as e:
                 self._reply_error(msg_id, started, CODES["invalid_video"], str(e), input_uri)
             except Exception as e:  # noqa: BLE001 - any other failure is reported

@@ -65,6 +65,11 @@ Behind the gateway:
 - `trim` (`start`/`end` in seconds) and `speed` (`factor` 0.25–5) are video-only and apply to
   one video (`params.imgId`); every other effect applies to all media. Images skip video-only
   tools. Each effect on a video counts as one operation.
+- `remove_silences` is video-only and project-wide (`Tools/video/silence.py`): `threshold`,
+  `minPause`, `margin`, `music`, with the ranges repeated in `projects/utils/video.js`. It is an
+  ordered file stage like subtitles, but `split_stages` runs frame effects after the cut. When
+  there is nothing to cut it is a no-op; the reason goes to the UI as the `notice` of a
+  `video-progress` event.
 - `subtitles` is video-only and project-wide (no `imgId`): Faster-Whisper CPU/int8
   detects the spoken language and burns captions into the MP4. No audio/speech is a no-op.
   It runs as an ordered stage inside the existing video worker; contiguous ordinary

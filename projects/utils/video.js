@@ -15,10 +15,11 @@ const ALLOWED_VIDEO_CODECS = ["h264", "hevc", "vp8", "vp9", "av1", "mpeg4"];
 // Effects the video worker can apply
 const VIDEO_TOOLS = [
   "brightness", "contrast", "saturation", "rotate", "resize",
-  "binarization", "cut", "border", "trim", "speed", "subtitles", "extract_frames",
+  "binarization", "cut", "border", "trim", "speed", "remove_silences",
+  "subtitles", "extract_frames",
 ];
 // Effects that only exist for video (images ignore them)
-const VIDEO_ONLY_TOOLS = ["trim", "speed", "subtitles", "extract_frames"];
+const VIDEO_ONLY_TOOLS = ["trim", "speed", "remove_silences", "subtitles", "extract_frames"];
 
 // Effects that belong to the video they were defined on (params.imgId),
 // because their values only make sense for that video
@@ -210,6 +211,31 @@ function validateFrameExtraction(tools) {
   return null;
 }
 
+// Same ranges as Tools/video/silence.py; the worker fills in what is missing.
+const SILENCE_LIMITS = { threshold: [-60, -20], minPause: [0.3, 5], margin: [0, 1000] };
+
+function validateSilenceRemoval(tools) {
+  for (const { params } of (tools || []).filter((t) => t.procedure === "remove_silences")) {
+    if (!params || typeof params !== "object" || Array.isArray(params)) return "Silence removal parameters are required";
+    if (params.imgId !== undefined) return "Silence removal applies to all videos, not a single video";
+    for (const [name, [min, max]] of Object.entries(SILENCE_LIMITS)) {
+      const value = params[name];
+      if (value !== undefined && !(typeof value === "number" && value >= min && value <= max)) {
+        return `Silence removal ${name} must be a number between ${min} and ${max}`;
+      }
+    }
+    if (params.music !== undefined && typeof params.music !== "boolean") {
+      return "Silence removal music must be true or false";
+    }
+  }
+  return null;
+}
+
+// Reason why the pipeline cannot be saved or run, or null
+function validatePipeline(tools) {
+  return validateFrameExtraction(tools) || validateSilenceRemoval(tools);
+}
+
 // Newly added effects run before the terminal extractor, regardless of client position.
 function insertPipelineTool(tools, tool) {
   const ordered = [...(tools || [])].sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
@@ -240,5 +266,6 @@ module.exports = {
   unsupportedVideoTools,
   videoOps,
   validateFrameExtraction,
+  validatePipeline,
   insertPipelineTool,
 };

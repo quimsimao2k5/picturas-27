@@ -68,6 +68,7 @@ function process_msg() {
                 imgId: msg_content.imgId,
                 preview: msg_content.preview,
                 percent: msg_content.percent,
+                notice: msg_content.notice,
             });
         }
 

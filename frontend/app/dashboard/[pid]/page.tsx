@@ -106,12 +106,15 @@ export default function Project({
   // se um processamento envolve ferramentas de IA ou não
   const processIsAiRef = useRef<boolean>(false);
 
+  // messages from the video worker about the current run, per video
+  const noticesRef = useRef<Record<string, string>>({});
+
   // Each image goes through each image tool (trim is video-only);
   // each video is processed in one go by the video worker (a single step).
   const projectImgs = project.data?.imgs ?? [];
   const projectVideos = projectImgs.filter((i) => isVideo(i));
   const imageToolCount = (project.data?.tools ?? []).filter(
-    (t) => !["trim", "speed", "subtitles", "extract_frames"].includes(t.procedure),
+    (t) => !["trim", "speed", "remove_silences", "subtitles", "extract_frames"].includes(t.procedure),
   ).length;
   const totalProcessingSteps =
     imageToolCount * (projectImgs.length - projectVideos.length) + projectVideos.length;
@@ -427,7 +430,21 @@ useEffect(() => {
     });
   }
 
-  function onVideoProgress(payload: { imgId: string; percent: number; preview?: boolean }) {
+  function onVideoProgress(payload: {
+    projectId: string;
+    imgId: string;
+    percent: number;
+    preview?: boolean;
+    notice?: string | null;
+  }) {
+    // e.g. how much silence was removed, or why nothing was
+    if (payload?.notice && payload.projectId === pid) {
+      if (payload.preview) noticesRef.current = {};
+      const name = projectVideos.find((v) => v._id === payload.imgId)?.name ?? "Video";
+      noticesRef.current[payload.imgId] = `${name}: ${payload.notice}`;
+      // only one toast fits on screen: a batch shows its notices together
+      toast({ title: "Remove silences", description: Object.values(noticesRef.current).join(" ") });
+    }
     if (ignoreUpdatesRef.current || !processing || payload?.preview) return;
     setVideoProgress((prev) => ({ ...prev, [payload.imgId]: payload.percent }));
   }
@@ -670,6 +687,7 @@ const handleCancel = () => {
                     onClick={() => {
                       // começa a contar o tempo
                       processStartTimeRef.current = performance.now();
+                      noticesRef.current = {};
                       setProcessing(true);
                       
                       const aiProcedures = [

@@ -30,6 +30,10 @@ PREVIEW_SECONDS = float(os.getenv("VIDEO_PREVIEW_SECONDS", "3"))
 MIN_SPEED = 0.25
 MAX_SPEED = 5.0
 
+# Tools that change the timeline, and tools that run on a whole file of their own
+TEMPORAL = {"trim", "speed"}
+FILE_STAGES = {"subtitles", "remove_silences"}
+
 
 class InvalidVideo(Exception):
     """File is not a readable video (corrupted, no video stream, ...)."""
@@ -158,7 +162,10 @@ def validate_tools(tools: list) -> None:
             raise InvalidExtraction("Frame extraction must appear once, at the end of the pipeline")
         validate_params(tools[-1].get("params", {}))
     for tool in tools:
-        if tool.get("procedure") not in SUPPORTED | {"subtitles", "extract_frames"}:
+        if tool.get("procedure") == "remove_silences":
+            from silence import validate_params as validate_silence
+            validate_silence(tool.get("params"))
+        elif tool.get("procedure") not in SUPPORTED | {"subtitles", "extract_frames"}:
             raise UnsupportedEffect(
                 f"Effect '{tool.get('procedure')}' is not available for video"
             )
@@ -278,6 +285,32 @@ def _start_encoder(input_path, out_path, size, info, start, duration, speed, err
     return subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=err_file)
 
 
+def split_stages(tools: list) -> list:
+    """Groups the pipeline into a list of effects per pass, or the tool for a file stage."""
+    stages, pending = [], []
+    for tool in tools:
+        procedure = tool.get("procedure")
+        if procedure == "subtitles":
+            # Normalize the first input to MP4/H.264 even when captioning is a no-op.
+            if pending or not stages:
+                stages.append(pending)
+                pending = []
+            stages.append(tool)
+        elif procedure == "remove_silences":
+            # Frame effects change neither time nor sound, so the result is the same
+            # if they run after the cut, on fewer frames and in a single pass.
+            temporal = [t for t in pending if t.get("procedure") in TEMPORAL]
+            if temporal:
+                stages.append(temporal)
+            pending = [t for t in pending if t.get("procedure") not in TEMPORAL]
+            stages.append(tool)
+        else:
+            pending.append(tool)
+    if pending:
+        stages.append(pending)
+    return stages
+
+
 def _read(f) -> str:
     f.seek(0)
     return f.read().decode(errors="replace").strip()[-500:]
@@ -285,9 +318,9 @@ def _read(f) -> str:
 
 def process_video(input_path: str, output_path: str, tools: list,
                   progress_cb=None, preview: bool = False) -> dict:
-    """Run caption stages in order, keeping the existing fast path for other tools.
+    """Run caption and silence stages in order, keeping the fast path for other tools.
 
-    Captioning is a video-to-video effect. Effects after it act on the captioned
+    Both are video-to-video effects. Effects after it act on the captioned
     frames too. Work stays temporary until the entire pipeline succeeds.
     """
     validate_tools(tools)
@@ -310,26 +343,16 @@ def process_video(input_path: str, output_path: str, tools: list,
             info = process_video(input_path, edited, tools[:-1],
                                  lambda pct: progress_cb(int(pct * 0.7)) if progress_cb else None,
                                  preview=False)
-            return extract_frames(edited, output_path, info, tools[-1].get("params", {}),
-                                  lambda pct: progress_cb(70 + int(pct * 0.3)) if progress_cb else None,
-                                  preview=preview)
-    if not any(t.get("procedure") == "subtitles" for t in tools):
+            result = extract_frames(edited, output_path, info, tools[-1].get("params", {}),
+                                    lambda pct: progress_cb(70 + int(pct * 0.3)) if progress_cb else None,
+                                    preview=preview)
+            if info.get("notice"):
+                result["notice"] = info["notice"]
+            return result
+    if not any(t.get("procedure") in FILE_STAGES for t in tools):
         return _process_video(input_path, output_path, tools, progress_cb, preview)
 
-    from subtitles import caption_video
-
-    stages, pending = [], []
-    for tool in tools:
-        if tool.get("procedure") == "subtitles":
-            # Normalize the first input to MP4/H.264 even when captioning is a no-op.
-            if pending or not stages:
-                stages.append(pending)
-                pending = []
-            stages.append(None)
-        else:
-            pending.append(tool)
-    if pending:
-        stages.append(pending)
+    stages = split_stages(tools)
 
     # A preview is the first seconds of the final timeline. Cutting the initial
     # input before a later trim/speed would discard needed frames or produce the
@@ -338,13 +361,14 @@ def process_video(input_path: str, output_path: str, tools: list,
     # This deliberately trades more recognition work for correct downstream cuts.
     preview_stage = max(
         (index for index, stage in enumerate(stages)
-         if stage is not None and any(
-             tool.get("procedure") in {"trim", "speed"} for tool in stage)),
+         if (stage["procedure"] == "remove_silences" if isinstance(stage, dict)
+             else any(tool.get("procedure") in TEMPORAL for tool in stage))),
         default=0,
     )
 
     target = Path(output_path).resolve()
     target.parent.mkdir(parents=True, exist_ok=True)
+    notice = None
     with tempfile.TemporaryDirectory(prefix="captions-", dir=target.parent) as work:
         current = input_path
         for index, stage in enumerate(stages):
@@ -355,13 +379,31 @@ def process_video(input_path: str, output_path: str, tools: list,
                     progress_cb(min(99, int((index + percent / 100) * 100 / len(stages))))
 
             progress(0)
-            if stage is None:
+            limited = preview and index == preview_stage
+            if isinstance(stage, list):
+                _process_video(current, next_path, stage, progress, preview=limited)
+            elif stage["procedure"] == "subtitles":
+                from subtitles import caption_video
                 caption_video(current, next_path, probe(current), progress)
             else:
-                _process_video(current, next_path, stage, progress,
-                               preview=preview and index == preview_stage)
+                from silence import describe, remove_silences
+                outcome = remove_silences(current, next_path, probe(current), stage.get("params"),
+                                          progress, PREVIEW_SECONDS if limited else None)
+                notice = describe(outcome)
+                if outcome["reason"]:
+                    # Nothing to cut. The next effects pass, if any, does what is left:
+                    # normalizing the first input and shortening the preview.
+                    if index + 1 < len(stages) and isinstance(stages[index + 1], list):
+                        preview_stage = index + 1 if limited else preview_stage
+                        continue
+                    if not limited and current != input_path:
+                        continue
+                    _process_video(current, next_path, [],
+                                   lambda percent: progress(20 + percent * 0.8), preview=limited)
             current = next_path
         result = probe(current)
+        if notice:
+            result["notice"] = notice
         result["frames"] = round(result["duration"] * result["fps"])
         os.replace(current, target)
     if progress_cb:
