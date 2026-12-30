@@ -62,11 +62,9 @@ output:
 - **PG64044** — Vítor Hugo Inácio Mina
 - **PG65418** — João Pedro Belece Bernardo
 
-## Continuation — Group PL?-?, 2026/2027
+## Phase 3 — individual work, 2026/2027
 
-That is you. Add your names here as you start working on the project:
-
-- **PG?????** — _name_
+- **PG63986** — Joaquim Cunha
 
 _Note: minor improvements and adjustments have also been introduced by the course lecturers._
 
