@@ -42,8 +42,8 @@ test('cancelling gives everything back once, to whoever paid', async () => {
 test('a failed item is given back and is not counted again on cancel', async () => {
   const { runs, refunds } = setup();
   await runs.open('p', 1, 'u', 5, 0);
-  await runs.itemFailed('p', 1, 2);
-  await runs.itemFailed('p', 1, 0);
+  await runs.giveBackPart('p', 1, 2);
+  await runs.giveBackPart('p', 1, 0);
   await runs.abandon('p', 1);
   assert.deepEqual(refunds, [['u', 2], ['u', 3]]);
 });
@@ -54,7 +54,7 @@ test('delivered, unknown and other runs are never given back', async () => {
   await runs.open('p', 2, 'u', 4, 0);
   await runs.deliver('p', 1);
   await runs.abandon('p', 1);
-  await runs.itemFailed('p', 1, 3);
+  await runs.giveBackPart('p', 1, 3);
   await runs.abandon('p', 9);
   assert.deepEqual(refunds, []);
 });

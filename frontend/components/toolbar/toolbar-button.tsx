@@ -186,7 +186,9 @@ export function ToolbarButton({
       project.tools.some((item) => item.procedure === "extract_frames");
     const hasSilences = tool.procedure === "remove_silences" ||
       project.tools.some((item) => item.procedure === "remove_silences");
-    const timeoutMs = hasSubtitles || hasExtraction || hasSilences ? 10 * 60 * 1000 : 10000 * (project.tools.length + 1);
+    const hasAnonymization = tool.procedure === "anonymize" ||
+      project.tools.some((item) => item.procedure === "anonymize");
+    const timeoutMs = hasSubtitles || hasExtraction || hasSilences || hasAnonymization ? 10 * 60 * 1000 : 10000 * (project.tools.length + 1);
     previewTimer.current = setTimeout(() => {
       previewTimer.current = null;
       setWaiting(false);

@@ -33,6 +33,7 @@ import { useState } from "react";
 import ExpandAITool from "./expand-ai-tool";
 import TrimTool from "./trim-tool";
 import SpeedTool from "./speed-tool";
+import AnonymizeTool from "./anonymize-tool";
 import RemoveSilencesTool from "./remove-silences-tool";
 import SubtitlesTool from "./subtitles-tool";
 import ExtractFramesTool from "./extract-frames-tool";
@@ -79,6 +80,7 @@ export function Toolbar() {
         <CropTool disabled={disabled} />
         <ResizeTool disabled={disabled} />
         <BorderTool disabled={disabled} />
+        <AnonymizeTool disabled={disabled} />
         {/* Only shown when the project has videos */}
         <TrimTool disabled={disabled} />
         <SpeedTool disabled={disabled} />

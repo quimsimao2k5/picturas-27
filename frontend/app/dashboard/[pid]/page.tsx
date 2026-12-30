@@ -340,6 +340,9 @@ useEffect(() => {
             setProcessingSteps(1);
     setVideoProgress({});
 
+            // tools that changed nothing were given back
+            updateSession.mutate({ userId: session.user._id, token: session.token });
+
             // avisar o ProjectProvider que o Apply terminou
             setWaitingForPreview("__APPLY_DONE__");
 
@@ -446,7 +449,7 @@ useEffect(() => {
       const name = projectVideos.find((v) => v._id === payload.imgId)?.name ?? "Video";
       noticesRef.current[payload.imgId] = `${name}: ${payload.notice}`;
       // only one toast fits on screen: a batch shows its notices together
-      toast({ title: "Remove silences", description: Object.values(noticesRef.current).join(" ") });
+      toast({ title: "About your video", description: Object.values(noticesRef.current).join(" ") });
     }
     if (ignoreUpdatesRef.current || !processing || payload?.preview) return;
     setVideoProgress((prev) => ({ ...prev, [payload.imgId]: payload.percent }));
@@ -702,6 +705,7 @@ const handleCancel = () => {
                         "upgrade_ai",
                         "expand_ai",
                         "subtitles",
+                        "anonymize",
                       ];
 
                       processIsAiRef.current = project.data.tools.some((t) =>

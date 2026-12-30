@@ -19,8 +19,8 @@ function createRuns({ Run, refund, unmarkPaidTools }) {
     // Results delivered: nothing to give back any more
     deliver: (project_id, token) => Run.take(project_id, token),
 
-    // One item failed, the others go on
-    async itemFailed(project_id, token, ops) {
+    // One item failed, or some of its tools changed nothing; the rest goes on
+    async giveBackPart(project_id, token, ops) {
       if (!(ops > 0)) return;
       const run = await Run.spend(project_id, token, ops);
       if (run) await giveBack(run.payer, ops);

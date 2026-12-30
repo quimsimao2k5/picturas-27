@@ -167,6 +167,13 @@
             "arguments": {}
         },
         {
+            "name": "anonymize_queue",
+            "vhost": "/",
+            "durable": true,
+            "auto_delete": false,
+            "arguments": {}
+        },
+        {
             "name": "video_fast_queue",
             "vhost": "/",
             "durable": true,
@@ -387,6 +394,14 @@
             "destination": "ws_queue",
             "destination_type": "queue",
             "routing_key": "ws_queue",
+            "arguments": {}
+        },
+        {
+            "source": "picturas",
+            "vhost": "/",
+            "destination": "anonymize_queue",
+            "destination_type": "queue",
+            "routing_key": "anonymize_queue",
             "arguments": {}
         },
         {

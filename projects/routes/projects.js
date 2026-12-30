@@ -139,7 +139,7 @@ async function finishRun(ownerId, projectId, token) {
 async function itemFailed(process, allOrNothing) {
   const { user_id: ownerId, project_id: projectId, token = 0 } = process;
   if (allOrNothing) return runs.abandon(projectId, token);
-  await runs.itemFailed(projectId, token, process.ops);
+  await runs.giveBackPart(projectId, token, process.ops);
   if ((await Process.countByProjectAndToken(projectId, token)) > 0) return;
   const delivered = await Result.getAllByToken(ownerId, projectId, token);
   if (delivered.length > 0) await finishRun(ownerId, projectId, token);
@@ -154,6 +154,7 @@ const advanced_tools = [
   "obj_ai",
   "people_ai",
   "expand_ai",
+  "anonymize",
 ];
 
 // Conta quantas ferramentas avançadas existem neste projeto (independente de imagens)
@@ -181,7 +182,8 @@ function requireAuth(req, res, next) {
  * - totalAdv: nº total de tools avançadas atualmente no projeto
  * - charged: nº de tools avançadas já “pagas” (clamped para nunca ser > totalAdv)
  * - newTools: nº de tools avançadas novas desde a última vez que foram pagas
- * - adv_ops: nº de operações a debitar no users-ms (= newTools * nº de imagens)
+ * - adv_ops: nº de operações a debitar no users-ms (= newTools * nº de imagens;
+ *   os vídeos contam à parte, em videoOps)
  */
 function advanced_tool_num(project) {
   const totalAdv = count_advanced_tools(project);
@@ -192,7 +194,7 @@ function advanced_tool_num(project) {
   if (charged > totalAdv) charged = totalAdv;
 
   const newTools = totalAdv - charged;
-  const adv_ops = newTools > 0 ? newTools * project.imgs.length : 0;
+  const adv_ops = newTools > 0 ? newTools * project.imgs.filter((img) => !isVideoMedia(img)).length : 0;
 
   return { totalAdv, charged, newTools, adv_ops };
 }
@@ -271,19 +273,20 @@ function process_msg() {
       if (msg_content.status === "error") {
         console.log(JSON.stringify(msg_content));
         if (/preview/.test(msg_id)) {
-          send_msg_client_preview_error(`update-client-preview-${uuidv4()}`, timestamp, runnerId, msg_content.error.code, msg_content.error.msg)
+          send_msg_client_preview_error(`update-client-preview-${uuidv4()}`, timestamp, runnerId, msg_content.error.code, msg_content.error.msg ?? msg_content.error.message)
         }
         
         else {
           if ((project.activeToken || 0) !== (process.token || 0)) return; // cancelled
           await itemFailed(process, holdsRunCommit);
+          const reason = msg_content.error.msg ?? msg_content.error.message;
           const failed = project.imgs.find((img) => String(img._id) === String(img_id));
           send_msg_client_error(
             user_msg_id,
             timestamp,
             runnerId,   
             msg_content.error.code,
-            failed ? `${path.basename(failed.og_uri)}: ${msg_content.error.msg}` : msg_content.error.msg
+            failed ? `${path.basename(failed.og_uri)}: ${reason}` : reason
           );
         }
         return;
@@ -486,6 +489,10 @@ if (/preview/.test(msg_id) && isLast) {
 
       // Se esta imagem acabou o pipeline, pode ser que a execução tenha terminado
       if (!/preview/.test(msg_id) && isLast) {
+
+        // Tools that found nothing to do in this video are not charged
+        const unused = Math.min(msg_content.metadata?.video?.unused_ops || 0, process.ops || 0);
+        await runs.giveBackPart(process.project_id, process.token || 0, unused);
 
         if (holdsRunCommit && chainEnd) await Process.delete(process.user_id, process.project_id, process._id);
         // A terminal source has all outputs stored; intermediate text results

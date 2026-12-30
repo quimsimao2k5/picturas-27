@@ -49,6 +49,14 @@ export interface RemoveSilencesParams {
   music: boolean; // background music: listen for the voice only
 }
 
+// Hides faces and licence plates, in images and videos
+export interface AnonymizeToolParams {
+  faces: boolean;
+  plates: boolean;
+  style: "blur" | "pixelate";
+  strength: "low" | "medium" | "high";
+}
+
 // Playback speed (video only), from 0.25x to 5x
 export interface SpeedToolParams {
   factor: number;
@@ -104,6 +112,7 @@ export type ToolParams =
   | TrimToolParams
   | SpeedToolParams
   | RemoveSilencesParams
+  | AnonymizeToolParams
   | ExpandAiParams
   | ExtractFramesParams
   | object;
@@ -129,6 +138,7 @@ export type ToolNames =
   | "trim"
   | "speed"
   | "remove_silences"
+  | "anonymize"
   | "subtitles"
   | "extract_frames"
   | "project";

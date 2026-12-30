@@ -16,7 +16,7 @@ const ALLOWED_VIDEO_CODECS = ["h264", "hevc", "vp8", "vp9", "av1", "mpeg4"];
 const VIDEO_TOOLS = [
   "brightness", "contrast", "saturation", "rotate", "resize",
   "binarization", "cut", "border", "trim", "speed", "remove_silences",
-  "subtitles", "extract_frames",
+  "subtitles", "extract_frames", "anonymize",
 ];
 // Effects that only exist for video (images ignore them)
 const VIDEO_ONLY_TOOLS = ["trim", "speed", "remove_silences", "subtitles", "extract_frames"];
@@ -105,10 +105,14 @@ async function probeVideoBuffer(buffer, originalname) {
     const [n, d] = String(video.avg_frame_rate || video.r_frame_rate || "0/1").split("/");
     const fps = parseFloat(d) ? parseFloat(n) / parseFloat(d) : 0;
 
+    // Phones record portrait video as landscape plus a rotation
+    const rotation = (video.side_data_list || []).find((d) => d.rotation !== undefined)?.rotation || 0;
+    const sideways = Math.round(rotation / 90) % 2 !== 0;
+
     return {
       duration,
-      width: video.width,
-      height: video.height,
+      width: sideways ? video.height : video.width,
+      height: sideways ? video.width : video.height,
       fps: Math.round(fps * 100) / 100,
       video_codec: video.codec_name,
       audio_codec: audio ? audio.codec_name : null,
@@ -232,9 +236,25 @@ function validateSilenceRemoval(tools) {
   return null;
 }
 
+// Same options as Tools/vision/hide.py
+function validateAnonymization(tools) {
+  for (const tool of (tools || []).filter((t) => t.procedure === "anonymize")) {
+    const params = tool.params ?? {};
+    if (typeof params !== "object" || Array.isArray(params)) return "Anonymization parameters must be an object";
+    const { faces = true, plates = true, style = "blur", strength = "medium" } = params;
+    if (typeof faces !== "boolean" || typeof plates !== "boolean") {
+      return "Anonymization faces and plates must be true or false";
+    }
+    if (!faces && !plates) return "Choose faces, licence plates or both";
+    if (!["blur", "pixelate"].includes(style)) return "Anonymization style must be blur or pixelate";
+    if (!["low", "medium", "high"].includes(strength)) return "Anonymization strength must be low, medium or high";
+  }
+  return null;
+}
+
 // Reason why the pipeline cannot be saved or run, or null
 function validatePipeline(tools) {
-  return validateFrameExtraction(tools) || validateSilenceRemoval(tools);
+  return validateFrameExtraction(tools) || validateSilenceRemoval(tools) || validateAnonymization(tools);
 }
 
 // Newly added effects run before the terminal extractor, regardless of client position.

@@ -252,6 +252,19 @@ services:
     volumes:
       - image_data:/app/images
 
+  anonymize_tool:
+    build:
+      context: ./Tools
+      dockerfile: anonymize/Dockerfile
+    restart: on-failure
+    networks:
+      - elk
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    volumes:
+      - image_data:/app/images
+
   # Video workers: one image, one queue each (ffmpeg isolated in the containers).
   # `projects` sends a video, with its whole pipeline, to a single queue.
   video_fast_tool: &video_worker

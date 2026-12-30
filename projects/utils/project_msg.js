@@ -17,6 +17,7 @@ const queues = {
     'obj_ai': 'obj_ai_queue',
     'people_ai': 'people_ai_queue',
     'expand_ai': 'expand_ai_queue',
+    'anonymize': 'anonymize_queue',
     'watermark': 'watermark_queue',
     'video_fast': 'video_fast_queue',
     'video_subtitles': 'video_subtitles_queue',
