@@ -12,6 +12,7 @@ var processSchema = new mongoose.Schema({
   cache_key: { type: String, required: false },
   cancelToken: { type: Number, required: false },
   token: { type: Number, required: true },
+  ops: { type: Number, default: 0 }, // operations to give back if this item fails
 }, { timestamps: true });
 
 module.exports = mongoose.model("process", processSchema);

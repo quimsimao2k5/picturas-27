@@ -41,6 +41,13 @@ module.exports.delete = (user_id, project_id, process_id) => {
   });
 };
 
+// Removes the jobs of a project and returns them
+module.exports.takeProject = async (user_id, project_id) => {
+  const jobs = await Process.find({ user_id, project_id }).exec();
+  await Process.deleteMany({ _id: { $in: jobs.map((job) => job._id) } }).exec();
+  return jobs;
+};
+
 module.exports.countByProjectAndToken = async (project_id, token) => {
   return await Process.countDocuments({ project_id, token }).exec();
 };

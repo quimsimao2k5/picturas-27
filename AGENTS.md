@@ -55,6 +55,14 @@ Behind the gateway:
   `ws_queue`, acks only at the end and leaves no partial output on failure. Preview mode
   renders only the first `VIDEO_PREVIEW_SECONDS` (3 s).
 
+- **Video jobs** run in a child process (`Tools/video/job.py`) supervised by the RabbitMQ loop
+  (`video.py`), which enforces the time limit and stops it when its `messageId` arrives on the
+  `picturas_control` fanout exchange. The video queues are quorum queues: 3 attempts, then
+  `video_failed_queue`, which `projects` reads as an error; priority ≥ 5 is premium.
+- **Quota**: `Run` (`projects/models/run.js`) holds what a run paid until its results are
+  delivered. Everything that gives operations back goes through `projects/utils/runs.js`, which
+  takes them atomically, so they are never returned twice.
+
 ### Media types
 
 - Images are uploaded to `POST /:user/:project/img`, videos to `POST /:user/:project/video`;
@@ -128,6 +136,8 @@ cd Tools/video && python3 -m venv .venv && .venv/bin/pip install -r requirements
 - Internal service-to-service TLS certificates are expired and not validated
   (`rejectUnauthorized: false`); several secrets are committed. Known issues, not patterns.
 - RabbitMQ consumers must survive broker restarts.
+- The arguments of an existing queue cannot change: after editing them in
+  `rabbitMQ/definitions.json`, delete that queue or the `rabbitmq_data` volume.
 - The image tools auto-acknowledge messages and swap `messageId`/`correlationId` in their error
   replies, so their errors do not reach the user.
 - The users service answers errors with a non-standard 701 status (including "daily limit

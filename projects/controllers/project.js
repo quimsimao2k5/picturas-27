@@ -90,6 +90,13 @@ module.exports.updateRaw = async (user_id, project_id, update) => {
 };
 
 
+// The operations of these AI tools were given back: the next run pays for them again
+module.exports.unmarkPaidTools = (project_id, newTools) =>
+  Project.updateOne(
+    { _id: project_id, chargedAdvancedTools: { $gte: newTools } },
+    { $inc: { chargedAdvancedTools: -newTools } }
+  ).exec();
+
 // Commit only if cancellation/new processing has not changed the active run.
 module.exports.commitRunIfActive = async (user_id, project_id, token, tools) => {
   return Project.findOneAndUpdate(

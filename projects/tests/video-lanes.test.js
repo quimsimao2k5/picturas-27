@@ -32,13 +32,13 @@ test('videos are published to a declared queue, with the same message as before'
   const original = require.cache[rabbitPath];
   const sent = [];
   require.cache[rabbitPath] = { id: rabbitPath, filename: rabbitPath, loaded: true, exports: {
-    send_rabbit_msg: (msg, queue) => sent.push({ msg, queue }), read_rabbit_msg() {},
+    send_rabbit_msg: (msg, queue, options) => sent.push({ msg, queue, options }), read_rabbit_msg() {},
   } };
   delete require.cache[messagesPath];
   try {
     const { send_msg_tool } = require('../utils/project_msg');
     for (const tools of [pipeline('trim'), pipeline('subtitles'), pipeline('anonymize')]) {
-      send_msg_tool('id', 'now', 'in', 'out', 'video', { tools }, videoLane(tools));
+      send_msg_tool('id', 'now', 'in', 'out', 'video', { tools }, { lane: videoLane(tools), premium: true });
     }
     send_msg_tool('id', 'now', 'in', 'out', 'border', {}, undefined);
   } finally {
@@ -47,6 +47,8 @@ test('videos are published to a declared queue, with the same message as before'
   }
   assert.deepEqual(sent.map((s) => s.queue),
     ['video_fast_queue', 'video_subtitles_queue', 'video_vision_queue', 'border_queue']);
+  // quorum queues: up to 4 is normal priority, from 5 on is high
+  assert.deepEqual(sent.map((s) => (s.options.priority ?? 0) >= 5), [true, true, true, false]);
   assert.deepEqual(sent.map((s) => s.msg.procedure), ['video', 'video', 'video', 'border']);
 
   const definitions = path.join(__dirname, '../../rabbitMQ/definitions.json');

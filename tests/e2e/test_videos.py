@@ -4,25 +4,9 @@
     pip install -r tests/e2e/requirements.txt      # also needs ffmpeg on the PATH
     python -m pytest -q tests/e2e
 """
-from pathlib import Path
-
 import pytest
 
-from conftest import ffmpeg, info
-
-SAMPLES = Path(__file__).parents[2] / "samples" / "video"
-SPOKEN = "lt(t,2)+between(t,4,6)+gt(t,8)"  # two pauses of 2 s in 10 s
-
-
-@pytest.fixture(scope="module")
-def media(tmp_path_factory):
-    folder = tmp_path_factory.mktemp("media")
-    picture = ["-f", "lavfi", "-i", "testsrc=size=320x240:rate=25:duration=10"]
-    ffmpeg(*picture, "-f", "lavfi", "-i", "sine=duration=10", "-af", f"volume='{SPOKEN}':eval=frame",
-           "-pix_fmt", "yuv420p", "-c:a", "aac", folder / "pauses.mp4")
-    ffmpeg(*picture, "-pix_fmt", "yuv420p", folder / "mute.mp4")
-    ffmpeg("-f", "lavfi", "-i", "testsrc=size=320x240", "-frames:v", "1", folder / "image.png")
-    return folder
+from conftest import info
 
 
 def seconds(stream):
@@ -65,11 +49,11 @@ def test_invalid_options_are_refused_when_saving(new_user):
     assert "all videos" in user.add("remove_silences", expect=400, imgId="x").text
 
 
-def test_quick_edit_does_not_wait_for_subtitles(new_user, tmp_path):
+def test_quick_edit_does_not_wait_for_subtitles(new_user, sample, tmp_path):
     captions, quick = new_user(), new_user()
-    captions.upload(SAMPLES / "speech_mandela_177s_1080p.webm")
+    captions.upload(sample.with_name("speech_mandela_177s_1080p.webm"))
     captions.add("subtitles")
-    video = quick.upload(SAMPLES / "sample_10s_720p.mp4")
+    video = quick.upload(sample)
     quick.add("brightness", brightness=1.2)
 
     captions.request_apply()

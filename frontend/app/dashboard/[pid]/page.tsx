@@ -421,6 +421,9 @@ useEffect(() => {
     setProcessingProgress(0);
     setProcessingSteps(1);
     setVideoProgress({});
+    // the failed item was given back, and the others may be ready
+    updateSession.mutate({ userId: session.user._id, token: session.token });
+    projectResults.refetch();
     toast({
       title: "Falha no processamento",
       description:

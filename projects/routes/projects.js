@@ -18,6 +18,7 @@ const { v4: uuidv4 } = require('uuid');
 
 const {
   send_msg_tool,
+  send_msg_cancel,
   send_msg_client,
   send_msg_client_error,
   send_msg_client_preview,
@@ -28,6 +29,7 @@ const {
 
 const Project = require("../controllers/project");
 const Process = require("../controllers/process");
+const Run = require("../controllers/run");
 const Result = require("../controllers/result");
 const Preview = require("../controllers/preview");
 const jwt = require("jsonwebtoken");
@@ -69,6 +71,7 @@ const {
 } = require("../utils/video");
 const { persistFrameResults } = require("../utils/frameResults");
 const { dispatchProcessBatch } = require("../utils/processBatch");
+const { createRuns } = require("../utils/runs");
 
 const storage = multer.memoryStorage();
 var upload = multer({ storage: storage });
@@ -86,6 +89,62 @@ const httpsAgent = new https.Agent({
 const users_ms = "https://users:10001/";
 
 const enforcePresenceLimit = require("../middleware/enforcePresenceLimit");
+
+const runs = createRuns({
+  Run,
+  refund: (payer, ops) => axios.post(users_ms + `${payer}/process/refund/${ops}`, {}, { httpsAgent }),
+  unmarkPaidTools: Project.unmarkPaidTools,
+});
+
+async function isPremium(userId) {
+  try {
+    return (await axios.get(users_ms + `${userId}/type`, { httpsAgent })).data.type === "premium";
+  } catch (_) {
+    return false; // only decides who goes first
+  }
+}
+
+// Forgets the jobs of a project and stops the ones in the video workers
+async function stopJobs(ownerId, projectId) {
+  const jobs = await Process.takeProject(ownerId, projectId);
+  send_msg_cancel(jobs.map((job) => job.msg_id));
+}
+
+// Cancelled, or a new run starts: what is left of this one is dropped and given back
+async function dropRun(ownerId, projectId, token) {
+  await stopJobs(ownerId, projectId);
+  await runs.abandon(projectId, token);
+}
+
+// Makes the results of a run visible once none of its jobs is left.
+// Returns false if the run was cancelled or replaced meanwhile.
+async function finishRun(ownerId, projectId, token) {
+  if ((await Process.countByProjectAndToken(projectId, token)) > 0) return true;
+
+  const project = await Project.getOne(ownerId, projectId);
+  const toolsSnapshot = [...(project?.tools || [])]
+    .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
+    .map(({ _id, position, procedure, params }) => ({ _id, position, procedure, params }));
+  if (!(await Project.commitRunIfActive(ownerId, projectId, token, toolsSnapshot))) {
+    console.log(`[COMMIT-SKIP] project=${projectId} token=${token}`);
+    return false;
+  }
+  await runs.deliver(projectId, token);
+  console.log(`[COMMIT] project=${projectId} committedToken=${token}`);
+  return true;
+}
+
+// Gives back what a failed item cost. The other items of the run are still delivered,
+// except in frame extraction, which is all or nothing.
+async function itemFailed(process, allOrNothing) {
+  const { user_id: ownerId, project_id: projectId, token = 0 } = process;
+  if (allOrNothing) return runs.abandon(projectId, token);
+  await runs.itemFailed(projectId, token, process.ops);
+  if ((await Process.countByProjectAndToken(projectId, token)) > 0) return;
+  const delivered = await Result.getAllByToken(ownerId, projectId, token);
+  if (delivered.length > 0) await finishRun(ownerId, projectId, token);
+  else await runs.abandon(projectId, token);
+}
 
 const advanced_tools = [
   "cut_ai",
@@ -216,12 +275,15 @@ function process_msg() {
         }
         
         else {
+          if ((project.activeToken || 0) !== (process.token || 0)) return; // cancelled
+          await itemFailed(process, holdsRunCommit);
+          const failed = project.imgs.find((img) => String(img._id) === String(img_id));
           send_msg_client_error(
             user_msg_id,
             timestamp,
             runnerId,   
             msg_content.error.code,
-            msg_content.error.msg
+            failed ? `${path.basename(failed.og_uri)}: ${msg_content.error.msg}` : msg_content.error.msg
           );
         }
         return;
@@ -428,45 +490,7 @@ if (/preview/.test(msg_id) && isLast) {
         if (holdsRunCommit && chainEnd) await Process.delete(process.user_id, process.project_id, process._id);
         // A terminal source has all outputs stored; intermediate text results
         // retain their barrier until their successor is registered below.
-        const remaining = await Process.countByProjectAndToken(
-          process.project_id,
-          process.token || 0
-        );
-
-        if (remaining === 0) {
-          // re-fetch do projeto (já tens project) mas garante que está fresh
-          const freshProject = await Project.getOne(process.user_id, process.project_id);
-
-          // só commita se ainda for a execução ativa (não foi cancelada entretanto)
-          if ((freshProject.activeToken || 0) === (process.token || 0)) {
-            freshProject.committedToken = process.token || 0;
-
-            //  guardar também resultsToken se ainda uso noutros sítios
-            freshProject.resultsToken = freshProject.committedToken;
-
-            const toolsSnapshot = [...(freshProject.tools || [])]
-              .sort((a,b) => (a.position ?? 0) - (b.position ?? 0))
-              .map(t => ({
-                _id: t._id,
-                position: t.position,
-                procedure: t.procedure,
-                params: t.params,
-              }));
-
-            const committed = await Project.commitRunIfActive(
-              process.user_id, process.project_id, process.token || 0, toolsSnapshot
-            );
-            if (!committed) return;
-
-            console.log(`[COMMIT] project=${process.project_id} committedToken=${process.token || 0}`);
-
-          } else {
-            console.log(
-              `[COMMIT-SKIP] project=${process.project_id} token=${process.token} activeToken=${freshProject.activeToken}`
-            );
-            return;
-          }
-        }
+        if (!(await finishRun(process.user_id, process.project_id, process.token || 0))) return;
       }
 
       if (holdsRunCommit) {
@@ -564,6 +588,8 @@ async function deleteProjectAndResources(userId, projectId) {
     await delete_image(userId, projectId, "preview", p.img_key);
     await Preview.delete(p.user_id, p.project_id, p.img_id);
   }
+
+  await stopJobs(userId, projectId);
 
   // apagar o próprio projeto
   await Project.delete(userId, projectId);
@@ -1242,6 +1268,8 @@ router.post("/:user/:project/preview/:img", checkSharePermission, requireEditPer
         token: project.activeToken || 0,
       };
 
+      const premium = previewIsVideo && (await isPremium(runnerUserId));
+
       Process.create(process)
         .then(() => {
           send_msg_tool(
@@ -1251,7 +1279,7 @@ router.post("/:user/:project/preview/:img", checkSharePermission, requireEditPer
             new_img_uri,
             tool_name,
             params,
-            previewIsVideo ? videoLane(params.tools) : undefined
+            previewIsVideo ? { lane: videoLane(params.tools), premium } : undefined
           );
           res.sendStatus(201);
         })
@@ -1579,7 +1607,7 @@ router.post("/:user/:project/process", checkSharePermission, requireEditPermissi
 
       let runToken = null;
 
-      // função local com a lógica de "arrancar processamento"
+      // função local com a lógica de "arrancar processamento"; devolve se arrancou
       const startProcessing = async () => {
         const source_path = `/../images/users/${ownerId}/projects/${req.params.project}/src`;
         const result_path = `/../images/users/${ownerId}/projects/${req.params.project}/out`;
@@ -1601,6 +1629,7 @@ router.post("/:user/:project/process", checkSharePermission, requireEditPermissi
         fs.mkdirSync(path.join(__dirname, result_path), { recursive: true });
 
         const pendingJobs = [];
+        const premium = hasVideos && (await isPremium(runnerUserId));
 
         for (let img of project.imgs) {
           let url = "";
@@ -1623,7 +1652,7 @@ router.post("/:user/:project/process", checkSharePermission, requireEditPermissi
             });
           } catch (_) {
             res.status(400).jsonp("Error acquiring source images");
-            return;
+            return false;
           }
 
           const msg_id = `request-${uuidv4()}`;
@@ -1634,6 +1663,7 @@ router.post("/:user/:project/process", checkSharePermission, requireEditPermissi
           let tool_name;
           let params;
           let lane;
+          let ops = 0;
           if (isVideoMedia(img)) {
             // video: the whole pipeline in a single message to the video worker
             tool_name = "video";
@@ -1643,6 +1673,7 @@ router.post("/:user/:project/process", checkSharePermission, requireEditPermissi
               progress: { user: runnerUserId, projectId: req.params.project, imgId: String(img._id) },
             };
             lane = videoLane(params.tools);
+            ops = params.tools.length;
           } else {
             const tool = imageTools(project)[0];
             if (!tool) continue; // only video effects: images are left as they are
@@ -1661,6 +1692,7 @@ router.post("/:user/:project/process", checkSharePermission, requireEditPermissi
             new_img_uri: new_img_uri,
             cancelToken: project.cancelToken || 0,
             token: runToken,
+            ops,
           };
 
           pendingJobs.push({ process, msg_id, timestamp, og_img_uri, new_img_uri, tool_name, params, lane });
@@ -1672,12 +1704,14 @@ router.post("/:user/:project/process", checkSharePermission, requireEditPermissi
           await dispatchProcessBatch(pendingJobs, {
             create: (job) => Process.create(job),
             remove: (job) => Process.delete(job.user_id, job.project_id, job._id),
-            send: (job) => send_msg_tool(job.msg_id, job.timestamp, job.og_img_uri, job.new_img_uri, job.tool_name, job.params, job.lane),
+            send: (job) => send_msg_tool(job.msg_id, job.timestamp, job.og_img_uri, job.new_img_uri, job.tool_name, job.params, { lane: job.lane, premium }),
           });
         } catch (error) {
-          return res.status(603).jsonp("Could not start all processing requests. Please try again.");
+          res.status(603).jsonp("Could not start all processing requests. Please try again.");
+          return false;
         }
         res.sendStatus(201);
+        return true;
       };
 
       // Caso 1: sem advanced tools -> não é preciso falar com users-ms
@@ -1715,7 +1749,6 @@ router.post("/:user/:project/process", checkSharePermission, requireEditPermissi
           if (charged !== project.chargedAdvancedTools) {
             project.chargedAdvancedTools = charged;
           }
-          project.pendingAdvancedOps = 0;
 
           const updated = await Project.updateIfVersion(
             ownerId,
@@ -1737,6 +1770,7 @@ router.post("/:user/:project/process", checkSharePermission, requireEditPermissi
           // token desta execução
           runToken = updated.activeToken;
 
+          await dropRun(ownerId, project._id, runToken - 1);
           await startProcessing();
         } catch (e) {
           console.error("Error starting processing (no advanced tools):", e);
@@ -1757,13 +1791,18 @@ router.post("/:user/:project/process", checkSharePermission, requireEditPermissi
             return;
           }
 
+          let started = false;
+          let opened = false;
           try {
             // Marcamos que já pagámos todas as tools avançadas atuais
             // (charged + newTools === totalAdv)
             project.chargedAdvancedTools = charged + newTools;
-            project.pendingAdvancedOps = adv_ops;
 
             project.prevCommittedToken = project.committedToken || 0;
+            project.prevCommittedTools =
+              Array.isArray(project.committedTools) && project.committedTools.length > 0
+                ? project.committedTools
+                : (project.tools || []);
 
             // abrir uma execução nova
             project.activeToken = (project.activeToken || 0) + 1;
@@ -1787,10 +1826,17 @@ router.post("/:user/:project/process", checkSharePermission, requireEditPermissi
 
             runToken = updated.activeToken; // token desta execução
 
-            await startProcessing();
+            await runs.open(project._id, runToken, callerId, adv_ops + vid_ops, newTools);
+            opened = true;
+            await dropRun(ownerId, project._id, runToken - 1);
+            started = await startProcessing();
           } catch (e) {
             console.error("Error starting processing (advanced tools):", e);
-            res.status(500).jsonp("Error processing project");
+            if (!res.headersSent) res.status(500).jsonp("Error processing project");
+          } finally {
+            // já foi pago: devolver se não arrancou
+            if (!started && opened) await runs.abandon(project._id, runToken);
+            else if (!started) await runs.giveBack(callerId, adv_ops + vid_ops);
           }
         })
         .catch((err) => {
@@ -1926,6 +1972,7 @@ router.delete( "/:user/:project", checkSharePermission, requireEditPermission, e
       const fresh = await Project.getOne(req.params.user, req.params.project);
       return res.status(409).jsonp({ message: "Project version conflict", serverVersion: fresh?.version ?? null });
     }
+    await stopJobs(req.params.user, req.params.project).catch((err) => console.error("Error stopping jobs:", err));
     return res.sendStatus(204);
   }
 );
@@ -2211,7 +2258,6 @@ router.post(
 
       // 3) limpar tools + coerência advanced counters
       project.tools = [];
-      project.pendingAdvancedOps = 0;
       project.chargedAdvancedTools = 0;
 
       const updated = await Project.updateIfVersion(
@@ -2267,16 +2313,10 @@ router.delete(
       const project = await Project.getOne(ownerId, projectId);
       if (!project) return res.status(404).jsonp("Project not found");
 
-      const callerId = getCallerId(req);
-      const adv_ops = project.pendingAdvancedOps || 0;
-
       const cancelTok = project.activeToken || 0;
 
       // invalidar sempre execução atual
       project.activeToken = (project.activeToken || 0) + 1;
-
-      // reset pending
-      project.pendingAdvancedOps = 0;
 
       // rollback committed antes de persistir 
       const prev = project.prevCommittedToken ?? (project.committedToken || 0);
@@ -2291,19 +2331,6 @@ router.delete(
   
           // opcional: manter committedTools coerente com o rollback
           project.committedTools = Array.isArray(prevTools) ? prevTools : [];
-      }
-
-      // refund se necessário
-      if (adv_ops > 0) {
-        try {
-          await axios.post(
-            users_ms + `${callerId}/process/refund/${adv_ops}`,
-            {},
-            { httpsAgent }
-          );
-        } catch (err) {
-          console.error("Error refunding operations on cancel:", err);
-        }
       }
 
       // persistir alterações (inclui committedToken rollback)
@@ -2322,6 +2349,9 @@ router.delete(
         });
       }
 
+      // parar os workers e devolver as operações pagas (nada, se já tinha sido entregue)
+      await dropRun(ownerId, projectId, cancelTok);
+
       // apagar apenas resultados da execução cancelada
       try {
         const toDelete = await Result.getAllByToken(ownerId, projectId, cancelTok);
@@ -2336,12 +2366,6 @@ router.delete(
       }
 
       res.set("X-Project-Version", String(updated.version));
-
-      // limpar processos em curso
-      const processes = await Process.getProject(ownerId, projectId);
-      for (const p of (processes || [])) {
-        await Process.delete(p.user_id, p.project_id, p._id);
-      }
 
       // limpar dirs temporários (opcional)
       const basePath = `/../images/users/${ownerId}/projects/${projectId}`;

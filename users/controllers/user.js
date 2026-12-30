@@ -65,3 +65,17 @@ module.exports.update = async (user_id, user) => {
 module.exports.delete = (user_id) => {
   return User.deleteOne({ _id: user_id });
 };
+
+// Atomic: several refunds may arrive at the same time
+module.exports.refundOperations = async (user_id, day, ops) => {
+  const refunded = await User.updateOne(
+    { _id: user_id, operations: { $elemMatch: { day, processed: { $gte: ops } } } },
+    { $inc: { "operations.$.processed": -ops } },
+  );
+  if (refunded.matchedCount === 0) {
+    await User.updateOne(
+      { _id: user_id, operations: { $elemMatch: { day } } },
+      { $set: { "operations.$.processed": 0 } },
+    );
+  }
+};

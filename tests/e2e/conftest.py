@@ -3,6 +3,7 @@ import json
 import os
 import subprocess
 import threading
+import time
 import uuid
 from pathlib import Path
 
@@ -62,19 +63,22 @@ class User:
 
     def _record(self, name, data):
         with self.changed:
-            self.events.append((name, data))
+            self.events.append((name, data, time.monotonic()))
             self.changed.notify_all()
 
     def named(self, name):
-        return [data for event, data in self.events if event == name]
+        return [data for event, data, _ in self.events if event == name]
+
+    def time_of(self, name):
+        return next(at for event, _, at in self.events if event == name)
 
     def notices(self):
         return [data["notice"] for data in self.named("video-progress") if data.get("notice")]
 
     def wait(self, ready, error):
         with self.changed:
-            assert self.changed.wait_for(lambda: ready() or self.named(error), TIMEOUT), "timed out"
-        assert not self.named(error), self.named(error)
+            assert self.changed.wait_for(lambda: ready() or (error and self.named(error)), TIMEOUT), "timed out"
+        assert not (error and self.named(error)), self.named(error)
 
     def upload(self, path):
         """Returns the id of the new media item."""
@@ -98,6 +102,16 @@ class User:
         """Applies the pipeline; returns the results as {media id: [content, ...]}."""
         self.request_apply()
         self.wait(lambda: len(self.named("process-update")) >= steps, "process-error")
+        return self.results()
+
+    def cancel(self):
+        self.call("DELETE", f"/projects/{self.uid}/{self.pid}/process")
+
+    def operations_left(self):
+        login = self.http.post(f"{API}/users/{self.email}/login", json={"password": PASSWORD}, timeout=30)
+        return login.json()["user"]["remaining_operations"]
+
+    def results(self):
         results = {}
         for item in self.call("GET", f"/projects/{self.uid}/{self.pid}/process/url").json()["imgs"]:
             results.setdefault(str(item["og_img_id"]), []).append(self.download(item["url"]))
@@ -127,6 +141,24 @@ def new_user():
     yield create
     for user in users:
         user.stop()
+
+
+@pytest.fixture(scope="session")
+def sample():
+    return Path(__file__).parents[2] / "samples" / "video" / "sample_10s_720p.mp4"
+
+
+@pytest.fixture(scope="session")
+def media(tmp_path_factory):
+    """pauses.mp4 (two pauses of 2 s in 10 s), mute.mp4 (no sound) and image.png."""
+    folder = tmp_path_factory.mktemp("media")
+    picture = ["-f", "lavfi", "-i", "testsrc=size=320x240:rate=25:duration=10"]
+    ffmpeg(*picture, "-f", "lavfi", "-i", "sine=duration=10",
+           "-af", "volume='lt(t,2)+between(t,4,6)+gt(t,8)':eval=frame",
+           "-pix_fmt", "yuv420p", "-c:a", "aac", folder / "pauses.mp4")
+    ffmpeg(*picture, "-pix_fmt", "yuv420p", folder / "mute.mp4")
+    ffmpeg("-f", "lavfi", "-i", "testsrc=size=320x240", "-frames:v", "1", folder / "image.png")
+    return folder
 
 
 def ffmpeg(*args):

@@ -8,18 +8,28 @@ const exchange = "picturas";
 
 const rabbit_mq_sv = `amqp://${rabbit_username}:${rabbit_password}@${rabbit_host}:${rabbit_port}`;
 
-function send_rabbit_msg(msg, queue) {
+const control_exchange = "picturas_control"; // every video worker gets its messages
+
+function send_rabbit_msg(msg, queue, options = {}) {
+    publish(exchange, 'direct', queue, msg, options);
+}
+
+function broadcast_rabbit_msg(msg) {
+    publish(control_exchange, 'fanout', '', msg, {});
+}
+
+function publish(exchange, type, routing_key, msg, options) {
     amqp.connect(rabbit_mq_sv, (err_sv, connection) => {
         if (err_sv) throw err_sv;
         
         connection.createChannel( (err_conn, channel) => {
             if (err_conn) throw err_conn;
             
-            channel.assertExchange(exchange, 'direct', {
+            channel.assertExchange(exchange, type, {
                 durable: true
             });
 
-            channel.publish(exchange, queue, Buffer.from(JSON.stringify(msg)));
+            channel.publish(exchange, routing_key, Buffer.from(JSON.stringify(msg)), options);
         });
         
         setTimeout(() => {
@@ -57,4 +67,4 @@ function read_rabbit_msg(queue, callback) {
     });
 }
 
-module.exports = { send_rabbit_msg, read_rabbit_msg };
+module.exports = { send_rabbit_msg, broadcast_rabbit_msg, read_rabbit_msg };

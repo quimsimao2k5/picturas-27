@@ -333,30 +333,8 @@ router.post("/:user/process/refund/:advanced_tools", async function (req, res) {
     const { year, month, day } = get_cur_date();
     const process_date = new Date(year, month, day);
 
-    // procurar operações de hoje
-    const opToday = user.operations.find(
-      (o) => o.day.getTime() === process_date.getTime(),
-    );
-
-    // se não havia registo para hoje, não há nada para devolver
-    if (!opToday) {
-      return res.status(200).jsonp(true);
-    }
-
-    // tirar as operações gastas, sem ir abaixo de 0
-    opToday.processed = Math.max(0, opToday.processed - op_num);
-
-    // recriar o array de operações sem o registo antigo de hoje
-    user.operations = user.operations.filter(
-      (o) => o.day.getTime() !== process_date.getTime(),
-    );
-
-    // se ainda sobrar algo processado hoje, voltamos a inserir
-    if (opToday.processed > 0) {
-      user.operations.push(opToday);
-    }
-
-    await User.update(req.params.user, user);
+    // tirar as operações gastas, sem ir abaixo de 0 (nada, se não há registo de hoje)
+    await User.refundOperations(req.params.user, process_date, op_num);
     return res.status(200).jsonp(true);
   } catch (err) {
     console.error("Error refunding operations:", err);

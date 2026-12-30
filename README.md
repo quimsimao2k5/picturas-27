@@ -166,7 +166,20 @@ and `VIDEO_VISION_REPLICAS` add more. The worker probes the file with `ffprobe`,
 applies the frame effects (`Tools/video/effects.py`, the same PIL operations as the image tools), encodes once to
 MP4/H.264 + AAC and reports progress as `video-progress` events on `ws_queue`. It acknowledges
 the message only at the end and leaves no partial output on failure. `ffmpeg` is installed only
-inside these containers. Automatic subtitles and frame extraction run as ordered stages of the
+inside these containers.
+
+Each video runs in a child process of the worker, so it can be stopped at any moment:
+
+- **Cancel** stops the video at once (or skips it if it is still queued) and gives back the
+  operations of the run. A video that fails gives back its own operations; the others of the
+  batch are still delivered.
+- A video has a **time limit** proportional to its length and resolution, and each worker has a
+  **memory limit** (3 GB). Exceeding either one fails that video, not the worker.
+- If a worker dies, RabbitMQ gives the video to another one. After **three attempts** it goes to
+  `video_failed_queue` and the user is told.
+- **Premium** videos go first in each queue without starving the others.
+
+Automatic subtitles and frame extraction run as ordered stages of the
 same worker (`Tools/video/subtitles.py`, `Tools/video/frame_extraction.py`).
 
 ### Infrastructure
@@ -383,6 +396,7 @@ All configuration currently lives as `environment:` entries in `docker-compose.y
 | `VIDEO_FREE_MAX_DURATION_S` / `_MAX_SIZE_MB`  | `60` / `100`                  | projects               | Video upload limits for free accounts        |
 | `VIDEO_PREMIUM_MAX_DURATION_S` / `_SIZE_MB`   | `600` / `1024`                | projects               | Video upload limits for premium accounts     |
 | `VIDEO_FAST_REPLICAS` / `_SUBTITLES_` / `_VISION_` | `1`                      | video workers          | Containers per video queue                   |
+| `VIDEO_MAX_JOB_SECONDS`                       | `7200`                        | video workers          | Longest time limit of one video              |
 | `VIDEO_PREVIEW_SECONDS`                       | `3`                           | video workers          | Length of a video preview render             |
 | `WHISPER_MODEL`                               | `small`                       | video_subtitles_tool   | Faster-Whisper model for automatic subtitles |
 | `WHISPER_CACHE_DIR`                           | `/models/whisper`             | video_subtitles_tool   | Model cache (the `whisper_models` volume)    |
@@ -577,7 +591,7 @@ docker compose run --rm --no-deps projects sh -c "node --test tests/*.test.js"
 ```
 
 End-to-end tests of the video queues and silence removal use the public API of a running app and
-delete the accounts they create. One of them transcribes a 3-minute video (about 5 minutes):
+delete the accounts they create. They cover queues, cancelling, failures, quota and priority. One of them transcribes a 3-minute video (about 5 minutes):
 
 ```bash
 pip install -r tests/e2e/requirements.txt   # also needs ffmpeg on the PATH
