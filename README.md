@@ -45,6 +45,8 @@ PictuRAS is a web-based image and video editing platform that combines tradition
   video in the spoken language — see [Video Tools](#-video-tools)
 - **Extract frames**: turn every video into up to 100 PNG/JPEG stills, by count or interval,
   as the last pipeline step
+- **Hide faces and licence plates**: blur or pixelate them in images and videos, following them
+  through the video — see [Hide faces and licence plates](#hide-faces-and-licence-plates)
 - **Shared effects**: brightness, contrast, saturation, binarization, border, resize, rotate and
   crop also apply to every frame of a video
 - **Fast preview**: previews render only the first 3 s (`VIDEO_PREVIEW_SECONDS`)
@@ -145,7 +147,7 @@ exchange:
 
 `binarization` · `border` · `brightness` · `contrast` · `cut` · `resize` · `rotate` ·
 `saturation` · `watermark` · `bg_remove_ai` · `cut_ai` · `expand_ai` · `obj_ai` · `people_ai` ·
-`text_ai` · `upgrade_ai`
+`text_ai` · `upgrade_ai` · `anonymize`
 
 > The `watermark` tool runs from a pre-built public image
 > (`prcsousa/picturas-watermark-tool-ms`) instead of being built from this repository — it is a
@@ -461,8 +463,9 @@ picturas-27/
 
 ## 🎬 Video Tools
 
-Besides `trim` and `speed`, projects with videos have three project-wide, video-only tools. They
-run inside the video worker; images in the same project skip them.
+Besides `trim` and `speed`, projects with videos have three project-wide, video-only tools
+(silences, subtitles and frames). They run inside the video worker; images in the same project skip
+them. Hiding faces and plates works on images too.
 
 ### Remove silences
 
@@ -487,6 +490,26 @@ pauses from every video of the project, sound and picture together.
 
 Adapted from the Phase 1 submission of group **PL2-G6** (UC-VID-001, see
 [AUTHORS.md](AUTHORS.md)). The review of each cut before applying was not integrated.
+
+### Hide faces and licence plates
+
+Choose **Hide faces and plates**, what to hide, **Blur** or **Pixelate** and the strength, and
+**Save**. It applies to every image and video of the project and needs an account, like the AI tools.
+
+- Detection runs locally with two small models included in the repository
+  ([sources and licences](Tools/vision/models/README.md)): no external API, GPU or key.
+- In videos about 10 frames per second are analysed. Each face or plate is followed between them
+  and stays hidden for 0.5 s before it is first recognised and after it is last seen, so that it
+  does not blink. Sound is kept.
+- Both styles keep only a few cells of each area, so the original cannot be brought back.
+- When nothing is found in a video it is left as it was, the user is told and the operation is
+  given back. In an image the result is simply unchanged.
+- **Detection is not perfect**: faces turned away, very small or covered, and distant plates can be
+  missed. Check the result before sharing it. An area cannot be chosen by hand.
+
+Adapted from the Phase 1 submissions of groups **PL2-G5** (UC-VID-004: face detector and blur
+styles) and **PL2-G6** (UC-VID-003: licence plates, tracking and the "nothing found" rule), see
+[AUTHORS.md](AUTHORS.md).
 
 ### Automatic subtitles
 
@@ -583,15 +606,16 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt   # once
 Without ffmpeg on the host, run them in the already-built worker image instead:
 `docker compose run --rm video_fast_tool sh -c "pip install -q pytest && python -m pytest -q tests"`.
 
-The media tests use real FFmpeg; speech recognition is simulated, so no model is downloaded.
+The media tests use real FFmpeg and the real face and plate models; speech recognition is
+simulated, so no model is downloaded.
 The orchestration tests for the video pipeline and frame extraction run inside `projects`:
 
 ```bash
 docker compose run --rm --no-deps projects sh -c "node --test tests/*.test.js"
 ```
 
-End-to-end tests of the video queues and silence removal use the public API of a running app and
-delete the accounts they create. They cover queues, cancelling, failures, quota and priority. One of them transcribes a 3-minute video (about 5 minutes):
+End-to-end tests use the public API of a running app and delete the accounts they create. They
+cover queues, silences, hiding plates, cancelling, failures, quota and priority. One transcribes a 3-minute video (about 5 minutes):
 
 ```bash
 pip install -r tests/e2e/requirements.txt   # also needs ffmpeg on the PATH

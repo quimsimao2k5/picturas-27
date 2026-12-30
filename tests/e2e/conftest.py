@@ -84,7 +84,8 @@ class User:
         """Returns the id of the new media item."""
         path = Path(path)
         video = path.suffix in (".mp4", ".mov", ".webm")
-        mime = {".mp4": "video/mp4", ".mov": "video/quicktime", ".webm": "video/webm", ".png": "image/png"}[path.suffix]
+        mime = {".mp4": "video/mp4", ".mov": "video/quicktime", ".webm": "video/webm", ".png": "image/png",
+                ".jpg": "image/jpeg"}[path.suffix]
         kind = ("video", "video") if video else ("img", "image")
         with open(path, "rb") as f:
             self.call("POST", f"/projects/{self.uid}/{self.pid}/{kind[0]}", files={kind[1]: (path.name, f, mime)})

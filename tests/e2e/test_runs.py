@@ -45,7 +45,7 @@ def test_a_failed_video_is_given_back_and_the_others_are_delivered(new_user, med
     user.request_apply()
     user.wait(lambda: user.named("process-update") and user.named("process-error"), None)
     assert "pauses.mp4: Trim" in str(user.named("process-error")[0])
-    assert user.operations_left() == 4  # 3 charged, 2 given back
+    assert user.operations_left() == 5  # 2 of the failed one, 1 because the other has no silences
     assert list(user.results()) == [works]
 
 

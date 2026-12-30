@@ -75,8 +75,11 @@ _Note: minor improvements and adjustments have also been introduced by the cours
 Features of other groups' Phase 1 submissions adapted to this repository (see
 [Video Tools](README.md#-video-tools)); they are not wholesale imports.
 
+**PL2-G5** — hiding faces (UC-VID-004): YuNet face detector and blur/pixelate styles. The team is
+listed above, under subtitles.
+
 **PL2-G6** — removal of silences from spoken videos (UC-VID-001): detection rules, option ranges
-and profiles:
+and profiles; hiding licence plates, tracking and the "nothing found" rule (UC-VID-003):
 
 - **PG63923** — António Sousa
 - **PG63926** — Bruno Vale

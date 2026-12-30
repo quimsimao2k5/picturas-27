@@ -34,7 +34,9 @@ Behind the gateway:
   - Image tools (PIL): `binarization`, `border`, `brightness`, `contrast`, `cut`, `resize`,
     `rotate`, `saturation`; `watermark` runs from a pre-built public image.
   - AI tools: `bg_remove_ai`, `cut_ai`, `expand_ai` (uses `generative-mock/`), `obj_ai`,
-    `people_ai`, `text_ai`, `upgrade_ai`.
+    `people_ai`, `text_ai`, `upgrade_ai`; `anonymize` (images only, videos use `Tools/video/`).
+  - `Tools/vision/`: face and plate detection, tracking and hiding, with the ONNX models; shared by
+    `anonymize` and the video worker.
   - `Tools/utils/`: shared RabbitMQ, image I/O and message helpers.
   - `Tools/video/`: the video worker, run as `video_fast_tool`, `video_subtitles_tool` and
     `video_vision_tool`, see below.
@@ -78,6 +80,12 @@ Behind the gateway:
   ordered file stage like subtitles, but `split_stages` runs frame effects after the cut. When
   there is nothing to cut it is a no-op; the reason goes to the UI as the `notice` of a
   `video-progress` event.
+- `anonymize` applies to images (advanced tool, own service) and videos (vision lane). Options:
+  `faces`, `plates`, `style`, `strength`, with the rules in `Tools/vision/hide.py` repeated in
+  `projects/utils/video.js`. In videos it is a first pass over the source (`Tools/video/anonymize.py`,
+  60% of the progress) whose boxes are hidden before the frame effects, whatever its position.
+- A video job says in `unused_ops` how many tools changed nothing (no pauses, no faces);
+  `projects` gives those operations back.
 - `subtitles` is video-only and project-wide (no `imgId`): Faster-Whisper CPU/int8
   detects the spoken language and burns captions into the MP4. No audio/speech is a no-op.
   It runs as an ordered stage inside the existing video worker; contiguous ordinary
@@ -135,7 +143,7 @@ cd Tools/video && python3 -m venv .venv && .venv/bin/pip install -r requirements
 - Keep `NEXT_PUBLIC_API_BASE_URL` relative (`/api-gateway/`) and do not remap port 8080.
 - Internal service-to-service TLS certificates are expired and not validated
   (`rejectUnauthorized: false`); several secrets are committed. Known issues, not patterns.
-- RabbitMQ consumers must survive broker restarts.
+- RabbitMQ consumers must survive broker restarts (`read_rabbit_msg` reconnects by itself).
 - The arguments of an existing queue cannot change: after editing them in
   `rabbitMQ/definitions.json`, delete that queue or the `rabbitmq_data` volume.
 - The image tools auto-acknowledge messages and swap `messageId`/`correlationId` in their error
