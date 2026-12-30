@@ -262,8 +262,19 @@ services:
     environment: &video_env
       VIDEO_QUEUE: video_fast_queue
       VIDEO_PREVIEW_SECONDS: 3
+      VIDEO_MAX_JOB_SECONDS: 7200
     deploy:
       replicas: ${VIDEO_FAST_REPLICAS:-1}
+      resources: &video_resources
+        limits:
+          memory: 3g
+    stop_grace_period: 15s
+    healthcheck:
+      # touched by the worker at least every 5 s, also while it processes a video
+      test: ["CMD-SHELL", "test $$(($$(date +%s) - $$(stat -c %Y /tmp/alive))) -lt 60"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
     networks:
       - elk
     depends_on:
@@ -282,6 +293,7 @@ services:
       WHISPER_CPU_THREADS: 2
     deploy:
       replicas: ${VIDEO_SUBTITLES_REPLICAS:-1}
+      resources: *video_resources
     volumes:
       - image_data:/app/images
       - whisper_models:/models/whisper
@@ -293,6 +305,7 @@ services:
       VIDEO_QUEUE: video_vision_queue
     deploy:
       replicas: ${VIDEO_VISION_REPLICAS:-1}
+      resources: *video_resources
 
   border_tool:
     build:

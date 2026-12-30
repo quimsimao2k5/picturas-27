@@ -4,8 +4,8 @@ import sys
 
 import pytest
 
-# allows "import effects" / "import video_processor" as in the container
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+# allows "import effects" / "import video_processor" / "import utils" as in the container
+sys.path[:0] = [os.path.abspath(os.path.join(os.path.dirname(__file__), *up)) for up in ([".."], ["..", ".."])]
 
 
 def make_video(path, seconds=4, size="320x240", fps=25, audio=True, vcodec="libx264"):
