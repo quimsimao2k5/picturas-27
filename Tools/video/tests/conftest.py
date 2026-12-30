@@ -5,7 +5,9 @@ import sys
 import pytest
 
 # allows "import effects" / "import video_processor" / "import utils" as in the container
-sys.path[:0] = [os.path.abspath(os.path.join(os.path.dirname(__file__), *up)) for up in ([".."], ["..", ".."])]
+PATHS = [os.path.abspath(os.path.join(os.path.dirname(__file__), *up)) for up in ([".."], ["..", ".."])]
+sys.path[:0] = PATHS
+os.environ["PYTHONPATH"] = os.pathsep.join(PATHS)  # for the process of each job
 
 
 def make_video(path, seconds=4, size="320x240", fps=25, audio=True, vcodec="libx264"):

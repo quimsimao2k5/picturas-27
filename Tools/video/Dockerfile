@@ -9,6 +9,7 @@ WORKDIR /app
 
 COPY ./video .
 COPY ./utils ./utils
+COPY ./vision ./vision
 RUN pip install --no-cache-dir -r ./utils/requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
 

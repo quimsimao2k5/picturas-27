@@ -57,7 +57,10 @@ FRAME_EFFECTS = {
 # Effects that act on time (only meaningful for video)
 TIME_EFFECTS = {"trim", "speed"}
 
-SUPPORTED = set(FRAME_EFFECTS) | TIME_EFFECTS
+# Needs to look at the whole video first: done before the other effects (anonymize.py)
+ANONYMIZE = "anonymize"
+
+SUPPORTED = set(FRAME_EFFECTS) | TIME_EFFECTS | {ANONYMIZE}
 
 
 class UnsupportedEffect(Exception):
@@ -68,7 +71,7 @@ def apply_frame_effects(img: Image.Image, tools: list) -> Image.Image:
     """Applies the frame effects in `tools`, in the given order."""
     for tool in tools:
         name = tool["procedure"]
-        if name in TIME_EFFECTS:
+        if name in TIME_EFFECTS or name == ANONYMIZE:
             continue
         fn = FRAME_EFFECTS.get(name)
         if fn is None:

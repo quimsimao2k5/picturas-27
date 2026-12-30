@@ -4,3 +4,5 @@ pytz>=2023.3
 python-dotenv
 faster-whisper==1.2.1
 numpy
+onnxruntime==1.20.1
+opencv-python-headless==4.10.0.84

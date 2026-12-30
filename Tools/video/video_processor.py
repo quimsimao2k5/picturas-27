@@ -19,9 +19,10 @@ import tempfile
 from pathlib import Path
 from fractions import Fraction
 
+import numpy as np
 from PIL import Image
 
-from effects import SUPPORTED, UnsupportedEffect, apply_frame_effects
+from effects import ANONYMIZE, SUPPORTED, UnsupportedEffect, apply_frame_effects
 
 # Preview: only the first seconds
 PREVIEW_SECONDS = float(os.getenv("VIDEO_PREVIEW_SECONDS", "3"))
@@ -84,10 +85,16 @@ def probe(path: str, prefer_video_duration: bool = False) -> dict:
     if fps <= 0:
         fps_str, fps = "25/1", 25.0
 
+    # Phones record portrait video as landscape plus a rotation, which ffmpeg applies
+    width, height = int(video["width"]), int(video["height"])
+    rotation = next((s["rotation"] for s in video.get("side_data_list", []) if "rotation" in s), 0)
+    if round(float(rotation) / 90) % 2:
+        width, height = height, width
+
     return {
         "duration": duration,
-        "width": int(video["width"]),
-        "height": int(video["height"]),
+        "width": width,
+        "height": height,
         "fps": fps,
         "fps_str": fps_str,
         "video_codec": video.get("codec_name"),
@@ -165,6 +172,9 @@ def validate_tools(tools: list) -> None:
         if tool.get("procedure") == "remove_silences":
             from silence import validate_params as validate_silence
             validate_silence(tool.get("params"))
+        elif tool.get("procedure") == ANONYMIZE:
+            from vision.hide import validate_params as validate_anonymization
+            validate_anonymization(tool.get("params"))
         elif tool.get("procedure") not in SUPPORTED | {"subtitles", "extract_frames"}:
             raise UnsupportedEffect(
                 f"Effect '{tool.get('procedure')}' is not available for video"
@@ -194,12 +204,22 @@ def _process_video(input_path: str, output_path: str, tools: list,
 
     # rescale timestamps by the speed factor, then resample to the original frame rate
     # (frames are dropped when speeding up and duplicated when slowing down)
+    source = ["-ss", f"{start:.3f}", "-t", f"{duration:.3f}", "-i", input_path]
+    timeline = f"setpts=PTS/{speed:.6f},fps={info['fps_str']}"
     decode_cmd = [
-        "ffmpeg", "-v", "error", "-ss", f"{start:.3f}", "-t", f"{duration:.3f}",
-        "-i", input_path, "-map", "0:v:0", "-an",
-        "-vf", f"setpts=PTS/{speed:.6f},fps={info['fps_str']}",
+        "ffmpeg", "-v", "error", *source, "-map", "0:v:0", "-an",
+        "-vf", timeline,
         "-f", "rawvideo", "-pix_fmt", "rgb24", "-",
     ]
+
+    # Things are hidden in the original picture, where they are easiest to find, so it
+    # does not matter which effects come before.
+    anonymizer, analysis = None, 0
+    if any(tool.get("procedure") == ANONYMIZE for tool in tools):
+        from anonymize import Anonymizer
+        anonymizer, analysis = Anonymizer([t for t in tools if t.get("procedure") == ANONYMIZE]), 60
+        anonymizer.analyse(source, timeline, info, expected_frames,
+                           lambda done: progress_cb and progress_cb(int(done * analysis)))
 
     os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
     tmp_out = output_path + ".part.mp4"
@@ -215,7 +235,12 @@ def _process_video(input_path: str, output_path: str, tools: list,
             raw = decoder.stdout.read(frame_bytes)
             if len(raw) < frame_bytes:
                 break
-            frame = Image.frombytes("RGB", (w, h), raw)
+            if anonymizer:
+                pixels = np.frombuffer(raw, np.uint8).reshape(h, w, 3).copy()
+                anonymizer.apply(frames, pixels)
+                frame = Image.fromarray(pixels)
+            else:
+                frame = Image.frombytes("RGB", (w, h), raw)
             out = apply_frame_effects(frame, tools)
 
             if encoder is None:
@@ -224,7 +249,7 @@ def _process_video(input_path: str, output_path: str, tools: list,
             encoder.stdin.write(out.tobytes())
             frames += 1
 
-            pct = min(99, int(frames * 100 / expected_frames))
+            pct = min(99, analysis + int(frames * (100 - analysis) / expected_frames))
             if progress_cb and pct != last_pct and (pct - last_pct >= 2 or pct == 99):
                 last_pct = pct
                 progress_cb(pct)
@@ -256,6 +281,8 @@ def _process_video(input_path: str, output_path: str, tools: list,
 
     result = probe(output_path)
     result["frames"] = frames
+    if anonymizer:
+        result["notice"], result["unused_ops"] = anonymizer.outcome()
     return result
 
 
@@ -346,9 +373,7 @@ def process_video(input_path: str, output_path: str, tools: list,
             result = extract_frames(edited, output_path, info, tools[-1].get("params", {}),
                                     lambda pct: progress_cb(70 + int(pct * 0.3)) if progress_cb else None,
                                     preview=preview)
-            if info.get("notice"):
-                result["notice"] = info["notice"]
-            return result
+            return {**result, **{key: info[key] for key in ("notice", "unused_ops") if key in info}}
     if not any(t.get("procedure") in FILE_STAGES for t in tools):
         return _process_video(input_path, output_path, tools, progress_cb, preview)
 
@@ -368,7 +393,7 @@ def process_video(input_path: str, output_path: str, tools: list,
 
     target = Path(output_path).resolve()
     target.parent.mkdir(parents=True, exist_ok=True)
-    notice = None
+    notices, unused_ops = [], 0  # messages for the user, tools that changed nothing
     with tempfile.TemporaryDirectory(prefix="captions-", dir=target.parent) as work:
         current = input_path
         for index, stage in enumerate(stages):
@@ -381,7 +406,9 @@ def process_video(input_path: str, output_path: str, tools: list,
             progress(0)
             limited = preview and index == preview_stage
             if isinstance(stage, list):
-                _process_video(current, next_path, stage, progress, preview=limited)
+                rendered = _process_video(current, next_path, stage, progress, preview=limited)
+                notices += [rendered["notice"]] if "notice" in rendered else []
+                unused_ops += rendered.get("unused_ops", 0)
             elif stage["procedure"] == "subtitles":
                 from subtitles import caption_video
                 caption_video(current, next_path, probe(current), progress)
@@ -389,8 +416,9 @@ def process_video(input_path: str, output_path: str, tools: list,
                 from silence import describe, remove_silences
                 outcome = remove_silences(current, next_path, probe(current), stage.get("params"),
                                           progress, PREVIEW_SECONDS if limited else None)
-                notice = describe(outcome)
+                notices.append(describe(outcome))
                 if outcome["reason"]:
+                    unused_ops += 1
                     # Nothing to cut. The next effects pass, if any, does what is left:
                     # normalizing the first input and shortening the preview.
                     if index + 1 < len(stages) and isinstance(stages[index + 1], list):
@@ -402,8 +430,8 @@ def process_video(input_path: str, output_path: str, tools: list,
                                    lambda percent: progress(20 + percent * 0.8), preview=limited)
             current = next_path
         result = probe(current)
-        if notice:
-            result["notice"] = notice
+        if notices:
+            result["notice"], result["unused_ops"] = " ".join(notices), unused_ops
         result["frames"] = round(result["duration"] * result["fps"])
         os.replace(current, target)
     if progress_cb:
