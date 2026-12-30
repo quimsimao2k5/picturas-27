@@ -39,23 +39,53 @@ function publish(exchange, type, routing_key, msg, options) {
     
 }
 
+// Consumes `queue` and reconnects automatically if the broker connection drops
+// (e.g. RabbitMQ restarts), like wsGateway. Without this, the service kept running
+// but no processing ever finished.
 function read_rabbit_msg(queue, callback) {
+    const RETRY_MS = 3000;
+
+    const retry = (reason) => {
+        console.error(`[rabbit] ${reason}; reconnecting in ${RETRY_MS / 1000}s`);
+        setTimeout(() => read_rabbit_msg(queue, callback), RETRY_MS);
+    };
+
     amqp.connect(rabbit_mq_sv, (err_sv, connection) => {
-        if (err_sv) throw err_sv;
+        if (err_sv) return retry(`connection failed: ${err_sv.message}`);
+
+        let closed = false;
+        const onDown = (reason) => {
+            if (closed) return;
+            closed = true;
+            retry(reason);
+        };
+        connection.on('error', (err) => console.error('[rabbit] connection error:', err.message));
+        connection.on('close', () => onDown('connection closed'));
 
         connection.createChannel((err_conn, channel) => {
-            if (err_conn) throw err_conn;
+            if (err_conn) {
+                connection.close();
+                return onDown(`channel failed: ${err_conn.message}`);
+            }
 
             channel.assertExchange(exchange, 'direct', {
                 durable: true
               });
 
             channel.assertQueue(queue, { durable: true }, (err_queue, q) => {
-                if(err_queue) throw err_queue;
+                if (err_queue) {
+                    connection.close();
+                    return onDown(`queue failed: ${err_queue.message}`);
+                }
 
+                console.log(`[rabbit] consuming ${q.queue}`);
                 channel.consume(q.queue, (msg) => {
                     if(msg != null){
-                        callback(msg);
+                        try {
+                            callback(msg);
+                        } catch (e) {
+                            console.error('[rabbit] error handling message:', e);
+                        }
                         // Acknowledge the message
                         channel.ack(msg);
                     }
