@@ -215,8 +215,9 @@ function validateFrameExtraction(tools) {
 const SILENCE_LIMITS = { threshold: [-60, -20], minPause: [0.3, 5], margin: [0, 1000] };
 
 function validateSilenceRemoval(tools) {
-  for (const { params } of (tools || []).filter((t) => t.procedure === "remove_silences")) {
-    if (!params || typeof params !== "object" || Array.isArray(params)) return "Silence removal parameters are required";
+  for (const tool of (tools || []).filter((t) => t.procedure === "remove_silences")) {
+    const params = tool.params ?? {}; // MongoDB does not store empty objects
+    if (typeof params !== "object" || Array.isArray(params)) return "Silence removal parameters must be an object";
     if (params.imgId !== undefined) return "Silence removal applies to all videos, not a single video";
     for (const [name, [min, max]] of Object.entries(SILENCE_LIMITS)) {
       const value = params[name];

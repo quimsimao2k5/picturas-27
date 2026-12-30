@@ -576,6 +576,14 @@ The orchestration tests for the video pipeline and frame extraction run inside `
 docker compose run --rm --no-deps projects sh -c "node --test tests/*.test.js"
 ```
 
+End-to-end tests of the video queues and silence removal use the public API of a running app and
+delete the accounts they create. One of them transcribes a 3-minute video (about 5 minutes):
+
+```bash
+pip install -r tests/e2e/requirements.txt   # also needs ffmpeg on the PATH
+python -m pytest -q tests/e2e
+```
+
 For manual tests, `samples/video/` has a valid 10 s 720p MP4, a MOV, a 90 s video that the free
 plan must reject and a corrupted file — see its `README.md` for the expected result of each.
 

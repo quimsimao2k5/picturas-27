@@ -18,10 +18,10 @@ test('applies to every video in the fast queue and is skipped by images', () => 
 });
 
 test('options must be inside the documented ranges', () => {
-  for (const params of [balanced, {}, { threshold: -60, minPause: 0.3, margin: 0 }, { threshold: -20, minPause: 5, margin: 1000, music: true }]) {
+  for (const params of [balanced, {}, undefined, null, { threshold: -60, minPause: 0.3, margin: 0 }, { threshold: -20, minPause: 5, margin: 1000, music: true }]) {
     assert.equal(validatePipeline(silences(params)), null);
   }
-  for (const params of [undefined, null, [], 'x', { imgId: 'a' }, { threshold: -61 }, { threshold: '-35' }, { threshold: null },
+  for (const params of [[], 'x', { imgId: 'a' }, { threshold: -61 }, { threshold: '-35' }, { threshold: null },
     { minPause: 0.2 }, { minPause: NaN }, { margin: 1001 }, { music: 'yes' }]) {
     assert.match(validatePipeline(silences(params)), /Silence removal/, JSON.stringify(params));
   }
