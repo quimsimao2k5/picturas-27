@@ -252,17 +252,18 @@ services:
     volumes:
       - image_data:/app/images
 
-  # Video worker (ffmpeg isolated in the container)
-  video_tool:
+  # Video workers: one image, one queue each (ffmpeg isolated in the containers).
+  # `projects` sends a video, with its whole pipeline, to a single queue.
+  video_fast_tool: &video_worker
     build:
       context: ./Tools
       dockerfile: video/Dockerfile
     restart: on-failure
-    environment:
+    environment: &video_env
+      VIDEO_QUEUE: video_fast_queue
       VIDEO_PREVIEW_SECONDS: 3
-      WHISPER_MODEL: small
-      WHISPER_CACHE_DIR: /models/whisper
-      WHISPER_CPU_THREADS: 2
+    deploy:
+      replicas: ${VIDEO_FAST_REPLICAS:-1}
     networks:
       - elk
     depends_on:
@@ -270,7 +271,28 @@ services:
         condition: service_healthy
     volumes:
       - image_data:/app/images
+
+  video_subtitles_tool:
+    <<: *video_worker
+    environment:
+      <<: *video_env
+      VIDEO_QUEUE: video_subtitles_queue
+      WHISPER_MODEL: small
+      WHISPER_CACHE_DIR: /models/whisper
+      WHISPER_CPU_THREADS: 2
+    deploy:
+      replicas: ${VIDEO_SUBTITLES_REPLICAS:-1}
+    volumes:
+      - image_data:/app/images
       - whisper_models:/models/whisper
+
+  video_vision_tool:
+    <<: *video_worker
+    environment:
+      <<: *video_env
+      VIDEO_QUEUE: video_vision_queue
+    deploy:
+      replicas: ${VIDEO_VISION_REPLICAS:-1}
 
   border_tool:
     build:

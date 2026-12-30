@@ -61,6 +61,7 @@ const {
   validateVideo,
   imageTools,
   videoPipeline,
+  videoLane,
   unsupportedVideoTools,
   videoOps,
   validateFrameExtraction,
@@ -1249,7 +1250,8 @@ router.post("/:user/:project/preview/:img", checkSharePermission, requireEditPer
             og_img_uri,
             new_img_uri,
             tool_name,
-            params
+            params,
+            previewIsVideo ? videoLane(params.tools) : undefined
           );
           res.sendStatus(201);
         })
@@ -1631,6 +1633,7 @@ router.post("/:user/:project/process", checkSharePermission, requireEditPermissi
           const new_img_uri = img.new_uri;
           let tool_name;
           let params;
+          let lane;
           if (isVideoMedia(img)) {
             // video: the whole pipeline in a single message to the video worker
             tool_name = "video";
@@ -1639,6 +1642,7 @@ router.post("/:user/:project/process", checkSharePermission, requireEditPermissi
               preview: false,
               progress: { user: runnerUserId, projectId: req.params.project, imgId: String(img._id) },
             };
+            lane = videoLane(params.tools);
           } else {
             const tool = imageTools(project)[0];
             if (!tool) continue; // only video effects: images are left as they are
@@ -1659,7 +1663,7 @@ router.post("/:user/:project/process", checkSharePermission, requireEditPermissi
             token: runToken,
           };
 
-          pendingJobs.push({ process, msg_id, timestamp, og_img_uri, new_img_uri, tool_name, params });
+          pendingJobs.push({ process, msg_id, timestamp, og_img_uri, new_img_uri, tool_name, params, lane });
         }
 
         // Register the complete batch before dispatching anything. Otherwise a
@@ -1668,7 +1672,7 @@ router.post("/:user/:project/process", checkSharePermission, requireEditPermissi
           await dispatchProcessBatch(pendingJobs, {
             create: (job) => Process.create(job),
             remove: (job) => Process.delete(job.user_id, job.project_id, job._id),
-            send: (job) => send_msg_tool(job.msg_id, job.timestamp, job.og_img_uri, job.new_img_uri, job.tool_name, job.params),
+            send: (job) => send_msg_tool(job.msg_id, job.timestamp, job.og_img_uri, job.new_img_uri, job.tool_name, job.params, job.lane),
           });
         } catch (error) {
           return res.status(603).jsonp("Could not start all processing requests. Please try again.");

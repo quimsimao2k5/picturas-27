@@ -18,13 +18,16 @@ const queues = {
     'people_ai': 'people_ai_queue',
     'expand_ai': 'expand_ai_queue',
     'watermark': 'watermark_queue',
-    'video': 'video_queue',
+    'video_fast': 'video_fast_queue',
+    'video_subtitles': 'video_subtitles_queue',
+    'video_vision': 'video_vision_queue',
     'project': 'project_queue',
     'ws': 'ws_queue'
 }
 
-function send_msg_tool(msg_id, timestamp, og_img_uri, new_img_uri, tool, params) {
-    const queue = queues[tool];
+// Each image tool has its own queue; videos say which one they go to (videoLane)
+function send_msg_tool(msg_id, timestamp, og_img_uri, new_img_uri, tool, params, lane = tool) {
+    const queue = queues[lane];
     const msg = {
         "messageId": msg_id,
         "timestamp": timestamp,

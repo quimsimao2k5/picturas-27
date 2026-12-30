@@ -24,6 +24,15 @@ const VIDEO_ONLY_TOOLS = ["trim", "speed", "subtitles", "extract_frames"];
 // because their values only make sense for that video
 const PER_VIDEO_TOOLS = ["trim", "speed"];
 
+// A video goes, with its whole pipeline, to one queue chosen by the slowest kind of
+// work in it, so a quick edit never waits behind a transcription. Every worker runs
+// the same program: the queue only decides who waits for whom. First match wins.
+const SLOW_LANES = [
+  { queue: "video_subtitles", tools: ["subtitles"] },
+  { queue: "video_vision", tools: ["anonymize", "reframe"] },
+];
+const FAST_LANE = "video_fast";
+
 const num = (name, def) => {
   const v = parseFloat(process.env[name]);
   return Number.isFinite(v) ? v : def;
@@ -165,6 +174,13 @@ function videoPipeline(project, imgId) {
     .map((t) => ({ procedure: t.procedure, params: t.params }));
 }
 
+// The queue (key of `queues` in project_msg.js) for one video's pipeline
+function videoLane(tools) {
+  const used = new Set((tools || []).map((t) => t.procedure));
+  const slow = SLOW_LANES.find((lane) => lane.tools.some((t) => used.has(t)));
+  return slow ? slow.queue : FAST_LANE;
+}
+
 // Pipeline effects that make no sense for video
 function unsupportedVideoTools(project) {
   return (project.tools || [])
@@ -220,6 +236,7 @@ module.exports = {
   validateVideo,
   imageTools,
   videoPipeline,
+  videoLane,
   unsupportedVideoTools,
   videoOps,
   validateFrameExtraction,

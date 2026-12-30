@@ -36,7 +36,8 @@ Behind the gateway:
   - AI tools: `bg_remove_ai`, `cut_ai`, `expand_ai` (uses `generative-mock/`), `obj_ai`,
     `people_ai`, `text_ai`, `upgrade_ai`.
   - `Tools/utils/`: shared RabbitMQ, image I/O and message helpers.
-  - `Tools/video/` (`video_tool`): the single video worker, see below.
+  - `Tools/video/`: the video worker, run as `video_fast_tool`, `video_subtitles_tool` and
+    `video_vision_tool`, see below.
 - `rabbitMQ/definitions.json`: queues, exchange and bindings.
 - `docker-compose.yaml`: the single source of truth for services and configuration.
 
@@ -44,8 +45,11 @@ Behind the gateway:
 
 - **Images**: `projects` sends one message per (image, tool) step and advances the chain when
   the tool replies on `project_queue`. Progress goes to the browser through `ws_queue`.
-- **Videos**: `projects` sends **one** message per video carrying the whole pipeline to
-  `video_queue`. The worker probes with ffprobe, decodes once, applies the frame effects
+- **Videos**: `projects` sends **one** message per video carrying the whole pipeline to one of
+  `video_fast_queue`, `video_subtitles_queue` or `video_vision_queue`, chosen by the slowest
+  kind of work in it (`videoLane` in `projects/utils/video.js`). One service per queue runs the
+  same image, so any worker can run any pipeline (`VIDEO_QUEUE`; replicas in `.env`). The worker
+  probes with ffprobe, decodes once, applies the frame effects
   (`Tools/video/effects.py`, same PIL operations as the image tools), and encodes once to
   MP4/H.264 + AAC, keeping the audio. It reports progress as `video-progress` events on
   `ws_queue`, acks only at the end and leaves no partial output on failure. Preview mode
@@ -124,4 +128,4 @@ cd Tools/video && python3 -m venv .venv && .venv/bin/pip install -r requirements
 - The users service answers errors with a non-standard 701 status (including "daily limit
   reached"); `projects` maps that case to 403 before replying.
 - Image/video handling is branched in the orchestrator, PIL effects are duplicated in
-  `Tools/video/effects.py`, and there is a single `video_tool` with no replicas.
+  `Tools/video/effects.py`.

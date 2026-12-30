@@ -7,6 +7,9 @@ as a percentage.
 
 Unlike the image tools, the message is only acknowledged after the job ends:
 if the worker dies midway, RabbitMQ redelivers it.
+
+The same image runs once per queue (VIDEO_QUEUE), so quick edits, subtitles and
+computer vision do not wait for each other. `projects` picks the queue.
 """
 import datetime
 import json
@@ -23,7 +26,7 @@ from effects import UnsupportedEffect
 from video_processor import InvalidSpeed, InvalidTrim, InvalidVideo, process_video
 
 EXCHANGE = "picturas"
-VIDEO_QUEUE = "video_queue"
+VIDEO_QUEUE = os.getenv("VIDEO_QUEUE", "video_fast_queue")
 PROJECT_QUEUE = "project_queue"
 WS_QUEUE = "ws_queue"
 MICROSERVICE = "picturas-video-tool-ms"
@@ -172,7 +175,7 @@ class VideoWorker:
     def run(self):
         self._channel.basic_consume(queue=VIDEO_QUEUE, on_message_callback=self.callback,
                                     auto_ack=False)
-        print("[video] waiting for jobs on video_queue", flush=True)
+        print(f"[video] waiting for jobs on {VIDEO_QUEUE}", flush=True)
         self._channel.start_consuming()
 
 
