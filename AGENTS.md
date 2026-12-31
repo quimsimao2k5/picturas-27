@@ -2,6 +2,7 @@
 
 Guidance for AI coding agents (and humans) working on this repository. `README.md` is the
 user-facing documentation; this file is the short version an agent needs before changing code.
+`PROGRESS.md` says what is done and what is missing in Phase 3: read it before continuing that work.
 
 ## What the app is
 
