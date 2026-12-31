@@ -30,7 +30,7 @@ reconnection after a RabbitMQ restart, portrait phone videos, trim ending at the
 
 1. **Reframe, to be tried by the author** on a real video with people: so far only with a portrait
    moved over synthetic backgrounds.
-2. **Report and delivery**: see below. The most urgent.
+2. **Report and delivery**: first full version written, see below for what is left. The most urgent.
 3. **Check before uploading** (offered, not yet accepted): the server only checks duration and size
    after receiving the whole file, so a 689 s video of almost 500 MB took minutes to be refused
    (premium limit: 600 s). The browser could check both first.
@@ -73,9 +73,14 @@ On the VM (e2-standard-4), unless stated:
 - **Tunnel**: uploads at about 1.9 MB/s before NumPy, 7–13 MB/s after.
 - **Tests** (2026-12-31, all passed): 28 in `projects`, 212 in the video worker, 15 end to end on the VM.
 
-## Report and delivery (not started)
+## Report and delivery
 
-Read the v2 guidelines first. Needed:
+The report is in `Documentacao/relatorio-fase3/` (Typst, one file per chapter, build steps in its README).
+What only the author can complete is marked with `#falta[...]` and `#preencher[...]`: the PL3-G7 report
+(second origin of reframing, never read), the reframe trial, the critical analysis, the lessons learned
+and the delivered commit. Do not fill those in without the author's words.
+
+Needed for the delivery (v2 guidelines):
 
 - `doc-integracao.pdf`, `src-doc-integracao.zip`, `solucao-integracao.zip` (with `.git`, without
   `node_modules`), run instructions and evidence of the use of AI with how it was validated.
