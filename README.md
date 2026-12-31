@@ -47,6 +47,8 @@ PictuRAS is a web-based image and video editing platform that combines tradition
   as the last pipeline step
 - **Hide faces and licence plates**: blur or pixelate them in images and videos, following them
   through the video — see [Hide faces and licence plates](#hide-faces-and-licence-plates)
+- **Reframe**: cut images and videos to 9:16, 4:5, 1:1 or 16:9 following the main face — see
+  [Reframe](#reframe)
 - **Shared effects**: brightness, contrast, saturation, binarization, border, resize, rotate and
   crop also apply to every frame of a video
 - **Fast preview**: previews render only the first 3 s (`VIDEO_PREVIEW_SECONDS`)
@@ -147,7 +149,7 @@ exchange:
 
 `binarization` · `border` · `brightness` · `contrast` · `cut` · `resize` · `rotate` ·
 `saturation` · `watermark` · `bg_remove_ai` · `cut_ai` · `expand_ai` · `obj_ai` · `people_ai` ·
-`text_ai` · `upgrade_ai` · `anonymize`
+`text_ai` · `upgrade_ai` · `anonymize` · `reframe`
 
 > The `watermark` tool runs from a pre-built public image
 > (`prcsousa/picturas-watermark-tool-ms`) instead of being built from this repository — it is a
@@ -465,7 +467,7 @@ picturas-27/
 
 Besides `trim` and `speed`, projects with videos have three project-wide, video-only tools
 (silences, subtitles and frames). They run inside the video worker; images in the same project skip
-them. Hiding faces and plates works on images too.
+them. Hiding faces and plates, and reframing, work on images too.
 
 ### Remove silences
 
@@ -509,6 +511,28 @@ Choose **Hide faces and plates**, what to hide, **Blur** or **Pixelate** and the
 
 Adapted from the Phase 1 submissions of groups **PL2-G5** (UC-VID-004: face detector and blur
 styles) and **PL2-G6** (UC-VID-003: licence plates, tracking and the "nothing found" rule), see
+[AUTHORS.md](AUTHORS.md).
+
+### Reframe
+
+Choose **Reframe**, a format (**9:16**, **4:5**, **1:1** or **16:9**) and **Save**. Every image and
+video of the project is cut to the largest area with that format, around the people in it. It needs
+an account, like the AI tools.
+
+- In videos a virtual camera follows the main face: the biggest one for the longest time in each
+  shot. Other faces are shown with it when they fit together. The camera ignores small movements,
+  moves smoothly, waits when the subject leaves and jumps only where the video cuts to another shot.
+- The picture is never enlarged: a 1920×1080 video becomes 606×1080 in 9:16. Add **Resize** after it
+  for another size.
+- Without faces the cut stays in the centre, and in videos the user is told. A video that already
+  has the format is left as it was and the operation is given back; an image is simply unchanged.
+- It is applied in its place among the other effects: a border added after it is kept, one added
+  before it is cut. The same goes for subtitles, so put them after it.
+- Only faces are followed, not objects or people seen from behind, and it does not know who is
+  speaking. The position of the cut cannot be chosen by hand.
+
+Adapted from the Phase 1 submission of group **PL3-G1** (UC-VID-005: formats and centred cut). It
+left following the subject for Phase 3, so that part is new. Its black bars were not integrated. See
 [AUTHORS.md](AUTHORS.md).
 
 ### Automatic subtitles
@@ -615,7 +639,7 @@ docker compose run --rm --no-deps projects sh -c "node --test tests/*.test.js"
 ```
 
 End-to-end tests use the public API of a running app and delete the accounts they create. They
-cover queues, silences, hiding plates, cancelling, failures, quota and priority. One transcribes a 3-minute video (about 5 minutes):
+cover queues, silences, hiding plates, reframing, cancelling, failures, quota and priority. One transcribes a 3-minute video (about 5 minutes):
 
 ```bash
 pip install -r tests/e2e/requirements.txt   # also needs ffmpeg on the PATH

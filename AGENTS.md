@@ -36,8 +36,9 @@ Behind the gateway:
     `rotate`, `saturation`; `watermark` runs from a pre-built public image.
   - AI tools: `bg_remove_ai`, `cut_ai`, `expand_ai` (uses `generative-mock/`), `obj_ai`,
     `people_ai`, `text_ai`, `upgrade_ai`; `anonymize` (images only, videos use `Tools/video/`).
-  - `Tools/vision/`: face and plate detection, tracking and hiding, with the ONNX models; shared by
-    `anonymize` and the video worker.
+  - `reframe` (images only, videos use `Tools/video/`).
+  - `Tools/vision/`: face and plate detection, tracking, hiding and the rules of the reframing cut, with
+    the ONNX models; shared by `anonymize`, `reframe` and the video worker.
   - `Tools/utils/`: shared RabbitMQ, image I/O and message helpers.
   - `Tools/video/`: the video worker, run as `video_fast_tool`, `video_subtitles_tool` and
     `video_vision_tool`, see below.
@@ -85,7 +86,14 @@ Behind the gateway:
   `faces`, `plates`, `style`, `strength`, with the rules in `Tools/vision/hide.py` repeated in
   `projects/utils/video.js`. In videos it is a first pass over the source (`Tools/video/anonymize.py`,
   60% of the progress) whose boxes are hidden before the frame effects, whatever its position.
-- A video job says in `unused_ops` how many tools changed nothing (no pauses, no faces);
+- `reframe` applies to images (advanced tool, own service) and videos (vision lane), once per
+  pipeline. Option: `format`, with the rules in `Tools/vision/reframe.py` repeated in
+  `projects/utils/video.js`. In videos (`Tools/video/reframe.py`) a first pass, with the geometric
+  effects before it applied, decides the path of the camera; unlike `anonymize`, the cut is applied in
+  its position. Both passes read their frames with `Tools/video/sampling.py`, which also finds the
+  changes of shot.
+- A video job says in `unused_ops` how many tools changed nothing (no pauses, no faces to hide,
+  same format);
   `projects` gives those operations back.
 - `subtitles` is video-only and project-wide (no `imgId`): Faster-Whisper CPU/int8
   detects the spoken language and burns captions into the MP4. No audio/speech is a no-op.

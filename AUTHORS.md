@@ -84,3 +84,11 @@ and profiles; hiding licence plates, tracking and the "nothing found" rule (UC-V
 - **PG63927** — Bruno Sousa
 - **PG63947** — Diogo Macedo
 - **PG65442** — Sérgio Vieira
+
+**PL3-G1** — changing the format of a video (UC-VID-005): the formats and the centred cut. Following
+the subject, which the group left for Phase 3, is new:
+
+- **PG65413** — Gonçalo Rocha Sousa Freitas
+- **PG63962** — George Gabriel Corbu
+- **PG64024** — Rodrigo Alexandre Bastião Cancelinha
+- **PG64013** — Oliver Favero Teixeira
