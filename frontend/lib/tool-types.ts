@@ -57,6 +57,11 @@ export interface AnonymizeToolParams {
   strength: "low" | "medium" | "high";
 }
 
+// Cuts to another format following the main face, in images and videos
+export interface ReframeToolParams {
+  format: "9:16" | "1:1" | "4:5" | "16:9";
+}
+
 // Playback speed (video only), from 0.25x to 5x
 export interface SpeedToolParams {
   factor: number;
@@ -113,6 +118,7 @@ export type ToolParams =
   | SpeedToolParams
   | RemoveSilencesParams
   | AnonymizeToolParams
+  | ReframeToolParams
   | ExpandAiParams
   | ExtractFramesParams
   | object;
@@ -139,6 +145,7 @@ export type ToolNames =
   | "speed"
   | "remove_silences"
   | "anonymize"
+  | "reframe"
   | "subtitles"
   | "extract_frames"
   | "project";

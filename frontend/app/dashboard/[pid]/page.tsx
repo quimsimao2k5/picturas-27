@@ -706,6 +706,7 @@ const handleCancel = () => {
                         "expand_ai",
                         "subtitles",
                         "anonymize",
+                        "reframe",
                       ];
 
                       processIsAiRef.current = project.data.tools.some((t) =>

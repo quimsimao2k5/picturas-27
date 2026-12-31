@@ -2,39 +2,13 @@
 import { useEffect, useState } from "react";
 import { VenetianMask } from "lucide-react";
 import { ToolbarButton } from "./toolbar-button";
-import { Button } from "../ui/button";
+import { Choice } from "./choice";
 import { Checkbox } from "../ui/checkbox";
 import { Label } from "../ui/label";
 import { useProjectInfo, useUnsavedChanges } from "@/providers/project-provider";
 import { AnonymizeToolParams } from "@/lib/tool-types";
 
 const DEFAULTS: AnonymizeToolParams = { faces: true, plates: true, style: "blur", strength: "medium" };
-
-function Choice<T extends string>({ label, options, value, onChange }: {
-  label: string;
-  options: Record<T, string>;
-  value: T;
-  onChange: (value: T) => void;
-}) {
-  return (
-    <div className="space-y-1">
-      <span className="text-xs">{label}</span>
-      <div className="flex gap-1">
-        {(Object.keys(options) as T[]).map((option) => (
-          <Button
-            key={option}
-            variant={option === value ? "default" : "outline"}
-            aria-pressed={option === value}
-            className="h-6 flex-1 px-2 text-xs"
-            onClick={() => onChange(option)}
-          >
-            {options[option]}
-          </Button>
-        ))}
-      </div>
-    </div>
-  );
-}
 
 export default function AnonymizeTool({ disabled }: { disabled: boolean }) {
   const [open, setOpen] = useState(false);
