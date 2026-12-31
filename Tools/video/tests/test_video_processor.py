@@ -109,6 +109,14 @@ def test_successive_trims_compose():
     assert resolve_trim(tools, 4.0) == (1.5, 3.0)
 
 
+# The editor shows 90.07 s as 90.1 and sends that as the end
+def test_trim_accepts_the_rounded_duration_as_end():
+    tools = [{"procedure": "trim", "params": {"start": 28, "end": 90.1}}]
+    assert resolve_trim(tools, 90.07) == (28, 90.07)
+    with pytest.raises(InvalidTrim):
+        resolve_trim(tools, 89.9)
+
+
 # An invalid trim is rejected without producing output
 @pytest.mark.parametrize("params", [
     {"start": 2, "end": 1},      # end before start

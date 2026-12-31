@@ -124,7 +124,8 @@ def resolve_trim(tools: list, duration: float) -> tuple:
         length = end - start
         if t_start < 0 or t_end <= t_start:
             raise InvalidTrim("Trim end must be after its start")
-        if t_start >= length or t_end > length + 1e-3:
+        # the editor rounds the duration to 0.1 s, so the end can be slightly after it
+        if t_start >= length or t_end > length + 0.1:
             raise InvalidTrim(
                 f"Trim [{t_start}, {t_end}] s is outside the video duration ({length:.2f} s)"
             )
