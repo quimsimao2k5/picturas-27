@@ -27,6 +27,7 @@ class ToolMSG:
         'people_ai': 'people_ai_queue',
         'expand_ai': 'expand_ai_queue',
         'anonymize': 'anonymize_queue',
+        'reframe': 'reframe_queue',
         'project': 'project_queue'
     }
     

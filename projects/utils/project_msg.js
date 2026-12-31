@@ -18,6 +18,7 @@ const queues = {
     'people_ai': 'people_ai_queue',
     'expand_ai': 'expand_ai_queue',
     'anonymize': 'anonymize_queue',
+    'reframe': 'reframe_queue',
     'watermark': 'watermark_queue',
     'video_fast': 'video_fast_queue',
     'video_subtitles': 'video_subtitles_queue',

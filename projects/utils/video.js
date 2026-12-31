@@ -16,7 +16,7 @@ const ALLOWED_VIDEO_CODECS = ["h264", "hevc", "vp8", "vp9", "av1", "mpeg4"];
 const VIDEO_TOOLS = [
   "brightness", "contrast", "saturation", "rotate", "resize",
   "binarization", "cut", "border", "trim", "speed", "remove_silences",
-  "subtitles", "extract_frames", "anonymize",
+  "subtitles", "extract_frames", "anonymize", "reframe",
 ];
 // Effects that only exist for video (images ignore them)
 const VIDEO_ONLY_TOOLS = ["trim", "speed", "remove_silences", "subtitles", "extract_frames"];
@@ -252,9 +252,25 @@ function validateAnonymization(tools) {
   return null;
 }
 
+// Same formats as Tools/vision/reframe.py
+const REFRAME_FORMATS = ["9:16", "1:1", "4:5", "16:9"];
+
+function validateReframe(tools) {
+  const reframes = (tools || []).filter((t) => t.procedure === "reframe");
+  if (reframes.length > 1) return "Only one reframe tool is allowed";
+  for (const tool of reframes) {
+    const params = tool.params ?? {};
+    if (typeof params !== "object" || Array.isArray(params)) return "Reframe parameters must be an object";
+    const { format = "9:16" } = params;
+    if (!REFRAME_FORMATS.includes(format)) return `Reframe format must be one of ${REFRAME_FORMATS.join(", ")}`;
+  }
+  return null;
+}
+
 // Reason why the pipeline cannot be saved or run, or null
 function validatePipeline(tools) {
-  return validateFrameExtraction(tools) || validateSilenceRemoval(tools) || validateAnonymization(tools);
+  return validateFrameExtraction(tools) || validateSilenceRemoval(tools) || validateAnonymization(tools) ||
+    validateReframe(tools);
 }
 
 // Newly added effects run before the terminal extractor, regardless of client position.

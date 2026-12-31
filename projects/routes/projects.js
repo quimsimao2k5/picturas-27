@@ -155,6 +155,7 @@ const advanced_tools = [
   "people_ai",
   "expand_ai",
   "anonymize",
+  "reframe",
 ];
 
 // Conta quantas ferramentas avançadas existem neste projeto (independente de imagens)
