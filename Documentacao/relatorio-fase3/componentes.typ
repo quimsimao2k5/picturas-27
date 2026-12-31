@@ -7,15 +7,6 @@
 #let base = rgb("#f2f2f2")
 #let cor(fundo, corpo) = box(fill: fundo, stroke: 0.4pt + gray, inset: (x: 3pt), outset: (y: 2pt), corpo)
 
-// Marca visível do que só o autor pode escrever ou confirmar. Não pode ficar nenhuma na entrega.
-#let falta(corpo) = block(width: 100%, fill: rgb("#FDECEC"), stroke: (left: 3pt + rgb("#B00020")),
-  inset: (x: 10pt, y: 8pt), radius: 2pt)[
-  #set text(size: 9pt)
-  #set par(justify: false)
-  #text(weight: "bold", fill: rgb("#B00020"))[Por completar pelo autor] \
-  #corpo
-]
-
 // Tabela legendada que não se parte entre páginas.
 #let tab-junta(legenda, corpo) = {
   show figure: set block(breakable: false)

@@ -24,7 +24,7 @@
     *Commit de partida:* `0523102` (`picturas-um/picturas-27`) \
     *Versão entregue:* _tag_ `Fase3-pg63986` (_branch_ `fase-3`)
   ],
-  "Janeiro, 2027",
+  "Dezembro, 2026",
 )
 
 // --- Elementos iniciais (numeração romana) -----------------------------------

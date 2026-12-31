@@ -2,7 +2,7 @@
 
 Handover for the next session. Last updated: 2026-12-31. Delivery: **2027-01-08**; defences:
 2027-01-11 to 15. Individual work. How the code works is in `AGENTS.md`; this file only says what is
-done, what is missing and what was measured. Remove it before the delivery if it is not wanted there.
+done, what is missing and what was measured.
 
 ## Rules agreed with the author
 
@@ -20,21 +20,22 @@ done, what is missing and what was measured. Remove it before the delivery if it
 |---|---|---|
 | Remove silences | PL2-G6/UC-VID-001 | Done, tested, tried by the author on a real video |
 | Hide faces and licence plates (images and videos) | PL2-G5/UC-VID-004, PL2-G6/UC-VID-003 | Done, tested, tried by the author on a real video |
-| Reframe following the subject (images and videos) | PL3-G1/UC-VID-005 | Done, tested; not yet tried on a real video |
+| Reframe following the subject (images and videos) | PL3-G1/UC-VID-005 | Done, tested, tried by the author in the browser |
 
 Also done: three video queues, cancelling that really stops the job, refund of undelivered
 operations, time and memory limits, 3 attempts and dead-letter queue, health checks, premium priority,
 reconnection after a RabbitMQ restart, portrait phone videos, trim ending at the rounded duration.
 
-## Next steps
+## Possible next steps
+
+The three features and the report are finished; none of these is needed for the delivery.
 
 1. **Reframe with people**: tried by the author, in the browser, with one person at a time (off centre and
    moving). Several people were only checked by the automatic tests.
-2. **Report and delivery**: first full version written, see below for what is left. The most urgent.
-3. **Check before uploading** (offered, not yet accepted): the server only checks duration and size
+2. **Check before uploading**: the server only checks duration and size
    after receiving the whole file, so a 689 s video of almost 500 MB took minutes to be refused
    (premium limit: 600 s). The browser could check both first.
-4. **Native ffmpeg filters** instead of PIL for simple effects: only if time is left.
+3. **Native ffmpeg filters** instead of PIL for simple effects.
 
 ## Known gaps
 
@@ -75,14 +76,7 @@ On the VM (e2-standard-4), unless stated:
 
 ## Report and delivery
 
-The report is in `Documentacao/relatorio-fase3/` (Typst, one file per chapter, build steps in its README).
-The only mark left (`#preencher[...]`) is the date of the delivered version. The cover names the tag
-`Fase3-pg63986`, which does not exist yet: create it on the final commit.
-
-Needed for the delivery (v2 guidelines):
-
-- `doc-integracao.pdf`, `src-doc-integracao.zip`, `solucao-integracao.zip` (with `.git`, without
-  `node_modules`), run instructions and evidence of the use of AI with how it was validated.
-- What was reused, adapted or rewritten from each group, and a traceability matrix. Identifiers:
-  `UC-F3-nn`, `REQ-F3-{FUNC}-nnn`, `DA-nn`, `TST-{FUNC}-nn`, origin `PLx-Gy/UC-VID-nnn`.
-- Phase 1 submissions of PL2-G5, PL2-G6 and PL3-G1 are in `~/fase1-entregas`, outside this repository.
+The report is in `Documentacao/relatorio-fase3/` (Typst, one file per chapter, build steps in its README) and is
+finished. The delivered version is the tag `Fase3-pg63986`. After any later change, rebuild the PDF, move the tag
+and make the packages again: `doc-integracao.pdf`, `src-doc-integracao.zip` (the report folder) and
+`solucao-integracao.zip` (a clean clone of `fase-3`, with `.git`).

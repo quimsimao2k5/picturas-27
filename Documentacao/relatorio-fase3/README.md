@@ -11,5 +11,3 @@ python -c "import typst; typst.compile('main.typ', output='doc-integracao.pdf', 
 
 - `main.typ`: capa, índices e ordem dos capítulos; `capitulos/`: um ficheiro por capítulo.
 - `template.typ`, `cover.typ`, `fonts/`: template da UC; `componentes.typ`, `diagramas.typ`: acrescentos deste relatório.
-
-Antes de entregar, `grep -rn "preencher\[\|falta\[" main.typ capitulos` não deve devolver nada.
