@@ -61,10 +61,10 @@ As especificações de origem mantêm-se como referência. Esta secção apresen
 ))
 
 #tab([Requisitos do reenquadramento], tabela(colunas: larg, ..cab,
-  [#box[REQ-F3-REFR-001]], [Escolher 9:16, 4:5, 1:1 ou 16:9, uma vez por pipeline.], [Outro formato, ou uma segunda ferramenta igual, são recusados ao guardar.], [PL3-G1 RESIZE-003, 007],
+  [#box[REQ-F3-REFR-001]], [Escolher 9:16, 4:5, 1:1 ou 16:9, uma vez por pipeline.], [Outro formato, ou uma segunda ferramenta igual, são recusados ao guardar.], [PL3-G1 RESIZE-003, 007; semelhante a PL3-G7 CROP-003],
   [#box[REQ-F3-REFR-002]], [Usar a maior área possível, sem ampliar nem deformar.], [1920×1080 em 9:16 dá 606×1080; as dimensões são pares.], [RESIZE-005, 017],
   [#box[REQ-F3-REFR-003]], [Seguir o rosto principal, juntando outros quando cabem.], [Com o rosto a atravessar a imagem, ele fica na zona central do corte.], [Novo (Q1)],
-  [#box[REQ-F3-REFR-004]], [Mover a câmara com suavidade.], [Parada se o rosto só treme; sem saltos dentro de um plano; salto imediato quando o plano muda.], [Novo],
+  [#box[REQ-F3-REFR-004]], [Mover a câmara com suavidade.], [Parada se o rosto só treme; sem saltos dentro de um plano; salto imediato quando o plano muda.], [Novo; no PL3-G7 (CROP-002) o movimento é marcado à mão],
   [#box[REQ-F3-REFR-005]], [Cortar ao centro quando não há rostos.], [Resultado centrado e, em vídeo, com aviso.], [RESIZE-017],
   [#box[REQ-F3-REFR-006]], [Não alterar um vídeo que já tem a proporção.], [Aviso mostrado e operação devolvida.], [Novo],
   [#box[REQ-F3-REFR-007]], [Respeitar a sua posição no pipeline.], [Uma borda posta depois fica inteira; rodar, recortar ou redimensionar antes é tido em conta.], [Novo],
@@ -90,5 +90,6 @@ As especificações de origem mantêm-se como referência. Esta secção apresen
   [PL2-G6 SIL-006, 009 a 014, 016, 020 (revisão manual)], [Pede um estado intermédio por vídeo e uma interação no meio do processamento, que o modelo do PictuRAS (pipeline do projeto aplicado em lote) não tem. A pré-visualização cobre parte da necessidade.],
   [PL2-G5 BLUR-014 (descartar o resultado)], [Sem deteções, a operação é devolvida, pelo que a decisão deixa de ter custo.],
   [PL2-G6 BLUR-022 (taxa de deteção ≥ 90 %)], [Continua a ser um objetivo válido, mas exige um conjunto de vídeos anotados que não existe. Não é afirmado como cumprido.],
+  [PL3-G7 CROP-001, 002, 009 e 010 (posições marcadas à mão)], [Exigem uma edição própria de cada vídeo, e a ferramenta pertence ao projeto inteiro. Seriam um complemento útil quando o seguimento falha.],
   [PL3-G1 RESIZE-004, 006, 009 a 013, 016 (resoluções, dimensões livres e barras)], [Dependem da exportação de uma timeline. A dimensão final obtém-se com a ferramenta _Resize_ da base. As barras não resolvem o problema escolhido.],
 ))

@@ -16,18 +16,18 @@ A configuração do agente foi feita por instruções, sem _skills_ específicas
 #tab-junta([Tarefas apoiadas, decisões do autor e evidência], tabela(colunas: (1.2fr, 2fr, 2.2fr, 1fr),
   [Tarefa], [Papel do autor], [Validação], [Commits],
   [Ponto de partida], [Notei que o agente estava a trabalhar sobre a Fase 2 do grupo e pedi para voltar ao repositório oficial.], [Branch nova a partir de `0523102`.], [—],
-  [Escolha das funcionalidades], [Aprovei as três, a partir de uma análise dos relatórios da Fase 1 e de uma recomendação do agente.], [Leitura das especificações de origem.], [—],
+  [Escolha das funcionalidades], [Aprovei as três, a partir de uma análise dos relatórios da Fase 1 e de uma recomendação do agente.], [Comparação das especificações de origem, feita pelo agente.], [—],
   [Filas de vídeo], [Propus dividir o worker, questionei se era a melhor estratégia, pedi alternativas e a análise de Kubernetes com GPU, e aprovei as três filas depois de explicadas.], [Medição na VM, com e sem transcrição a decorrer.], [`0146dc8`],
-  [Silêncios], [Aprovei a funcionalidade e experimentei-a.], [Testes automáticos; experimentei com um vídeo real, descarregado por mim.], [`1f2afbe` `5efd6cb`],
+  [Silêncios], [Aprovei a funcionalidade e experimentei-a.], [Testes automáticos; teste manual com um vídeo real (secção 7.2).], [`1f2afbe` `5efd6cb`],
   [Robustez e quota], [Aprovei a lista de falhas a corrigir e a ordem.], [Testes automáticos e falhas provocadas na VM.], [`0169f5c` `db9e3b3` `feed9fb`],
-  [Anonimização], [Pedi que se tentassem as matrículas antes de recorrer ao plano de ficar só pelos rostos.], [Comparação de três modelos; testes; experimentei com um vídeo real, descarregado por mim.], [`7af2136` `a0d5b46` `739b094`],
+  [Anonimização], [Pedi que se tentassem as matrículas antes de recorrer ao plano de ficar só pelos rostos.], [Comparação de três modelos; testes; testes manuais com três vídeos reais (secção 7.2).], [`7af2136` `a0d5b46` `739b094`],
   [Correções após uso], [Usei a aplicação com ficheiros reais: reparei no envio lento, e um `trim` meu foi recusado.], [Teste de regressão para o `trim`.], [`1ffdae1` `7c87d77`],
-  [Reenquadramento], [Aprovei os formatos, o movimento suave e o corte ao centro sem rostos.], [Testes automáticos, ponta a ponta e inspeção visual de um vídeo sintético.], [`062ee2a` `2d813b0` `f16f6b0` `2256764`],
+  [Reenquadramento], [Aprovei os formatos, o movimento suave e o corte ao centro sem rostos.], [Testes automáticos, ponta a ponta e inspeção visual de um vídeo sintético; testes manuais com quatro vídeos (secção 7.2).], [`062ee2a` `2d813b0` `f16f6b0` `2256764`],
 ))
 
 O Anexo B contém os pedidos mais relevantes.
 
-#falta[Acrescentar o que validaste pessoalmente depois de 31 de dezembro: o teste do reenquadramento com um vídeo real de pessoas (qual, o que correu bem e mal) e que partes do código leste e reviste.]
+*Como validei.* Validei pelo comportamento da aplicação, e não com uma revisão do código linha a linha: discuti e aprovei as propostas principais antes de serem implementadas, e experimentei as três funcionalidades no browser, com vídeos descarregados da Internet (secção 7.2). A correção do código assenta nos testes automáticos, escritos e corridos pelo agente (capítulo 7).
 
 == Análise crítica
 
@@ -48,6 +48,4 @@ A comparação foi feita na CPU local, com fotografias do Wikimedia Commons e co
 - um teste do agente concluía que um rosto anonimizado continuava visível, quando o detetor reagia apenas à mancha. A imagem mostrou que o erro estava no teste;
 - o `trim` recusava o fim do vídeo por causa de um arredondamento no editor. Nenhum teste cobria o caso, que só apareceu quando usei a aplicação com um vídeo real.
 
-*O que retiro.* O agente produz depressa código que parece certo. O que lhe deu confiança foi haver critérios verificáveis antes de cada tarefa, e testes com ffmpeg e modelos reais em vez de simulações.
-
-#falta[Confirmar que esta análise corresponde à tua opinião e acrescentar a tua reflexão pessoal; vais ter de a defender.]
+*O que retiro.* A confiança no resultado veio de duas fontes que se completam: testes automáticos com ffmpeg e modelos reais, em vez de simulações, e o uso da aplicação com vídeos reais. Os testes apanharam erros que eu não veria a usar a aplicação, e o uso mostrou um erro que os testes não cobriam.

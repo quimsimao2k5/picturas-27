@@ -13,6 +13,41 @@
 
 Os dois primeiros conjuntos correm localmente. Os testes ponta a ponta correm contra a aplicação completa, numa VM `e2-standard-4` (4 vCPU, 16 GB, sem GPU). *Regressão:* todos os testes que existiam na base continuam no conjunto e passam.
 
+== Testes manuais
+
+Além dos testes automáticos, experimentei as três funcionalidades no browser, com vídeos descarregados da Internet. As figuras mostram o editor antes de aplicar a ferramenta e o resultado depois.
+
+#tab-junta([Testes manuais no browser], tabela(colunas: (2.1cm, 1.5fr, 2.6fr),
+  [ID], [Vídeo], [O que se observou],
+  [TST-MAN-01], [Som com pausas, 78 s], [A duração desce de 1:18 para 0:54, ou seja, foram cortados cerca de 24 s de silêncio.],
+  [TST-MAN-02], [Uma pessoa e um carro], [O rosto e a matrícula ficam desfocados, e o resto da cena continua nítido. O vídeo passa de 1:30 para 1:00 porque o pipeline tinha também uma ferramenta que o encurtou.],
+  [TST-MAN-03], [Trânsito com muitos carros, 60 s], [No instante mostrado, as matrículas legíveis ficam desfocadas. As dos carros distantes já não se liam no original.],
+  [TST-MAN-04], [Rua com muitas pessoas, 117 s], [Os rostos virados para a câmara ficam em píxeis, mesmo com vários ao mesmo tempo e alguns com máscara.],
+  [TST-MAN-05], [Vídeo horizontal, para 4:5], [O resultado ocupa toda a altura, sem deformar. Sem rosto visível, o corte fica ao centro.],
+  [TST-MAN-06], [Vídeo vertical de paisagem, para 16:9], [O resultado ocupa toda a largura, sem barras pretas nem deformação, com corte ao centro.],
+  [TST-MAN-07], [Pessoa a falar, à direita do centro, para 9:16], [O corte fica centrado na pessoa. Um corte ao centro da imagem passaria a meio da cara. A duração muda porque o pipeline tinha também uma ferramenta que encurtou o vídeo.],
+  [TST-MAN-08], [Pessoa a dançar, vertical, para 16:9 (vídeo gerado por IA)], [Quando a pessoa se baixa, o corte desce com ela: a fechadura da porta, que não se vê no início, aparece aos 4 s, e a cara continua enquadrada.],
+))
+
+#let par-imagens(..nomes) = grid(columns: (1fr, 1fr), gutter: 6pt,
+  ..nomes.pos().map(n => (image("../images/testes/" + n + "-antes.jpg", width: 100%), image("../images/testes/" + n + "-depois.jpg", width: 100%))).flatten())
+
+#figure(image("../images/testes/editor.jpg", width: 55%), caption: [Editor com o reenquadramento no pipeline])
+
+#figure(par-imagens("silencios"), caption: [Remoção de silêncios: duração no leitor, antes (1:18) e depois (0:54)])
+
+#figure(par-imagens("pessoa-carro", "carros", "pessoas"), caption: [Anonimização: antes (à esquerda) e depois (à direita)])
+
+#figure(par-imagens("vertical", "horizontal"), caption: [Reenquadramento sem rostos, para 4:5 e para 16:9: antes (à esquerda) e depois (à direita)])
+
+#figure(par-imagens("pessoa"), caption: [Reenquadramento para 9:16 de uma pessoa fora do centro: antes e depois])
+
+#figure(grid(columns: (1fr, 1fr, 1fr), gutter: 6pt,
+  ..("danca-antes", "danca-inicio", "danca-4s").map(n => image("../images/testes/" + n + ".jpg", width: 100%))),
+  caption: [Reenquadramento para 16:9 a seguir a cara: original, resultado no início e resultado aos 4 s])
+
+Estes testes confirmam o comportamento visível nos instantes mostrados, e não uma taxa de deteção. No reenquadramento, os dois primeiros vídeos mostram o corte ao centro, usado quando não há rostos, e os dois últimos mostram o corte a acompanhar a pessoa.
+
 == Medições
 
 #tab-junta([Requisitos com valor medido (na VM, salvo indicação)], tabela(colunas: (1fr, 1.3fr, 2.6fr, 0.9fr),
@@ -52,13 +87,14 @@ Os testes estão agrupados por identificador. Abreviaturas: `V/` = `Tools/video/
   [TST-PLAT-04], [Limite de tentativas, mensagens falhadas, reconexão], [`P/worker-messages.test.js`, `P/rabbit-reconnect.test.js`],
   [TST-PLAT-05], [Falhas provocadas na VM (manual)], [Secção 5],
   [TST-PLAT-06], [Regressão: testes da base], [`V/test_video_processor.py`, `V/test_subtitles.py`, `V/test_frame_extraction.py`, `P/`],
+  [TST-MAN-01 a 08], [Uso das três funcionalidades no browser (manual)], [Secção 7.2],
 ))
 
 #let vp = `video_processor.py`
 #tab([Requisito → componente → decisão → teste → resultado], tabela(colunas: (1.1fr, 2.2fr, 0.8fr, 1.6fr, 0.9fr),
   [Requisito], [Componentes], [Decisão], [Testes], [Resultado],
   [SIL-001], [`silence.py`, `utils/video.js`, `remove-silences-tool.tsx`], [DA-05], [TST-SIL-01, 04], [Passa],
-  [SIL-002], [`silence.py`], [DA-05], [TST-SIL-01], [Passa],
+  [SIL-002], [`silence.py`], [DA-05], [TST-SIL-01; TST-MAN-01], [Passa],
   [SIL-003], [`silence.py`], [DA-05], [TST-SIL-02], [Passa],
   [SIL-004], [`silence.py`, `runs.js`], [DA-04], [TST-SIL-01, 03, 04], [Passa],
   [SIL-005], [#vp, `utils/video.js`], [DA-05], [TST-SIL-03, 04], [Passa],
@@ -66,7 +102,7 @@ Os testes estão agrupados por identificador. Abreviaturas: `V/` = `Tools/video/
   [SIL-007], [`silence.py`], [DA-05], [Medição], [Passa],
   [SIL-008], [`silence.py`], [DA-05], [TST-SIL-02], [Passa],
   [ANON-001], [`vision/hide.py`, `utils/video.js`, `anonymize-tool.tsx`], [DA-06], [TST-ANON-01, 05], [Passa],
-  [ANON-002], [`vision/detect.py`], [DA-06], [TST-ANON-01], [Passa],
+  [ANON-002], [`vision/detect.py`], [DA-06], [TST-ANON-01; TST-MAN-02 a 04], [Passa],
   [ANON-003], [`vision/track.py`, `video/anonymize.py`], [DA-07], [TST-ANON-02, 03], [Passa],
   [ANON-004], [`vision/hide.py`], [DA-07], [TST-ANON-01], [Passa],
   [ANON-005], [`Tools/anonymize/`], [DA-06], [TST-ANON-04, 05], [Passa],
@@ -76,10 +112,10 @@ Os testes estão agrupados por identificador. Abreviaturas: `V/` = `Tools/video/
   [ANON-009], [`video/sampling.py`], [DA-07], [Medição], [*Parcial*],
   [ANON-010], [`vision/models/`], [DA-06], [Inspeção; TST-ANON-05], [Passa],
   [REFR-001], [`vision/reframe.py`, `utils/video.js`, `reframe-tool.tsx`], [DA-08], [TST-REFR-01, 05], [Passa],
-  [REFR-002], [`vision/reframe.py`], [DA-08], [TST-REFR-01], [Passa],
-  [REFR-003], [`video/reframe.py`, `vision/track.py`], [DA-08], [TST-REFR-01, 02, 03], [Passa],
+  [REFR-002], [`vision/reframe.py`], [DA-08], [TST-REFR-01; TST-MAN-05, 06], [Passa],
+  [REFR-003], [`video/reframe.py`, `vision/track.py`], [DA-08], [TST-REFR-01, 02, 03; TST-MAN-07, 08], [Passa],
   [REFR-004], [`video/reframe.py`, `video/sampling.py`], [DA-08], [TST-REFR-02, 03], [Passa],
-  [REFR-005], [`video/reframe.py`], [DA-08], [TST-REFR-03, 05], [Passa],
+  [REFR-005], [`video/reframe.py`], [DA-08], [TST-REFR-03, 05; TST-MAN-05, 06], [Passa],
   [REFR-006], [`video/reframe.py`, `runs.js`], [DA-04], [TST-REFR-03, 05], [Passa],
   [REFR-007], [#vp], [DA-08], [TST-REFR-03], [Passa],
   [REFR-008], [`Tools/reframe/`], [DA-06], [TST-REFR-04, 05], [Passa],
@@ -98,7 +134,7 @@ Os testes estão agrupados por identificador. Abreviaturas: `V/` = `Tools/video/
 
 - *Deteção.* Escapam rostos virados, muito pequenos ou tapados, e matrículas distantes. Não é possível marcar uma zona à mão. A taxa de deteção não foi medida com dados anotados.
 - *Ocultação.* O teste mostra que o detetor deixa de reconhecer o alvo, e não que seja impossível recuperá-lo. Para dados sensíveis deve usar-se a intensidade alta.
-- *Reenquadramento.* Segue só rostos e não sabe quem está a falar. Transições graduais entre planos são tratadas como movimento.
+- *Reenquadramento.* No browser, o seguimento só foi experimentado com uma pessoa de cada vez; com várias, foi verificado nos testes automáticos. Segue só rostos e não sabe quem está a falar. Transições graduais entre planos são tratadas como movimento.
 - *Imagens.* Se nada for encontrado, a imagem sai igual (ou cortada ao centro) sem aviso, e a operação não é devolvida.
-- *Interface.* Não há testes automáticos do frontend. Os painéis dos silêncios e da anonimização foram usados num browser; #preencher[o do reenquadramento está por verificar].
+- *Interface.* Não há testes automáticos do frontend. Os três painéis novos foram usados num browser, nos testes manuais.
 - *Desempenho.* A anonimização fica no limite do alvo de 3× a duração.

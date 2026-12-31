@@ -12,6 +12,7 @@
   show figure.caption: c => block(sticky: true, c)
   it
 }
+#show figure.where(kind: image): set block(breakable: false)
 #show raw.where(block: true): it => block(width: 100%, fill: base, inset: 8pt, radius: 2pt, it)
 
 #cover(
@@ -21,7 +22,7 @@
   authors: ((name: "Joaquim Cunha", number: "pg63986"),),
   versions: [
     *Commit de partida:* `0523102` (`picturas-um/picturas-27`) \
-    *Versão entregue:* _branch_ `fase-3`, #preencher[_commit_ da entrega]
+    *Versão entregue:* _tag_ `Fase3-pg63986` (_branch_ `fase-3`)
   ],
   "Janeiro, 2027",
 )

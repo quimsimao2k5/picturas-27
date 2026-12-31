@@ -28,8 +28,8 @@ reconnection after a RabbitMQ restart, portrait phone videos, trim ending at the
 
 ## Next steps
 
-1. **Reframe, to be tried by the author** on a real video with people: so far only with a portrait
-   moved over synthetic backgrounds.
+1. **Reframe with people**: tried by the author, in the browser, with one person at a time (off centre and
+   moving). Several people were only checked by the automatic tests.
 2. **Report and delivery**: first full version written, see below for what is left. The most urgent.
 3. **Check before uploading** (offered, not yet accepted): the server only checks duration and size
    after receiving the whole file, so a 689 s video of almost 500 MB took minutes to be refused
@@ -76,9 +76,8 @@ On the VM (e2-standard-4), unless stated:
 ## Report and delivery
 
 The report is in `Documentacao/relatorio-fase3/` (Typst, one file per chapter, build steps in its README).
-What only the author can complete is marked with `#falta[...]` and `#preencher[...]`: the PL3-G7 report
-(second origin of reframing, never read), the reframe trial, the critical analysis, the lessons learned
-and the delivered commit. Do not fill those in without the author's words.
+The only mark left (`#preencher[...]`) is the date of the delivered version. The cover names the tag
+`Fase3-pg63986`, which does not exist yet: create it on the final commit.
 
 Needed for the delivery (v2 guidelines):
 

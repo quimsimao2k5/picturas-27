@@ -17,9 +17,9 @@ As duas últimas são demoradas quando comparadas com um ajuste de brilho, e a p
 #tab-junta([Artefactos de partida], tabela(colunas: (5cm, 1fr),
   [Artefacto], [Versão / referência],
   [Repositório de partida], [`picturas-um/picturas-27`, _commit_ `0523102`],
-  [Repositório entregue], [`quimsimao2k5/picturas-27`, _branch_ `fase-3`, #preencher[_commit_ da entrega]],
+  [Repositório entregue], [`quimsimao2k5/picturas-27`, _tag_ `Fase3-pg63986` (_branch_ `fase-3`)],
   [Diretrizes da Fase 3], [Versão 2, de 21 de dezembro de 2026],
-  [Requisitos de origem], [`doc-ext-requisitos.pdf` do PL2-G5, do PL2-G6 e do PL3-G1],
+  [Requisitos de origem], [`doc-ext-requisitos.pdf` do PL2-G5, do PL2-G6, do PL3-G1 e do PL3-G7],
 ))
 
 Não foi usado código da Fase 2 do meu grupo; as medições dessa fase só aparecem como termo de comparação.

@@ -17,7 +17,7 @@ A mensagem que `projects` envia para um vídeo continua a ser *uma só*, com o p
   [Na base, um único worker trata um vídeo de cada vez. Na Fase 2, o meu grupo mediu 141 s de espera para um vídeo curto atrás de uma transcrição.],
   [Cada vídeo vai inteiro para uma de três filas (`video_fast`, `video_subtitles`, `video_vision`), escolhida pelo trabalho mais lento do seu pipeline. A mesma imagem Docker corre três vezes, e só muda a variável `VIDEO_QUEUE`.],
   [_(a)_ Serviços separados por tipo de operação, como na Fase 2 do meu grupo: obriga a partir cada vídeo em etapas, com ficheiros intermédios e várias codificações. _(b)_ Só mais réplicas do mesmo worker: bastam alguns vídeos pesados para as ocupar todas. _(c)_ Kubernetes com KEDA, ou GPU _serverless_: melhor elasticidade, mas obriga a converter dezenas de serviços e a substituir o volume partilhado, por um ganho pequeno, já que estas funcionalidades correm bem em CPU.],
-  [A espera de uma edição rápida desce para cerca de 1 s. Qualquer worker sabe correr qualquer pipeline.],
+  [A espera de uma edição rápida desce para cerca de 1 s. Qualquer worker sabe correr qualquer pipeline. Como cada fila tem o seu serviço, o worker de visão pode vir a correr numa máquina com GPU sem mexer nos outros.],
   [Dois vídeos pesados do mesmo tipo continuam a esperar um pelo outro, o que se resolve com réplicas (`VIDEO_*_REPLICAS`). Os três serviços partilham a imagem, por isso uma dependência partida afeta todos.],
   [`0146dc8`])
 
@@ -72,7 +72,7 @@ A mensagem que `projects` envia para um vídeo continua a ser *uma só*, com o p
 #decisao("DA-08", "Câmara virtual planeada antes de cortar", [REFR-003, 004, 007],
   [Seguir o rosto fotograma a fotograma dá uma imagem tremida; suavizar em tempo real faz a câmara chegar atrasada.],
   [A primeira passagem recolhe os rostos e as mudanças de plano. Com o vídeo todo conhecido, escolhe-se o sujeito de cada plano (o rosto maior durante mais tempo), ignoram-se movimentos inferiores a 8 % do corte e suaviza-se o percurso nos dois sentidos do tempo, o que não introduz atraso. O corte é aplicado na posição da ferramenta, porque muda o tamanho da imagem.],
-  [_(a)_ Corte ao centro (origem): perde o sujeito. _(b)_ Zona mais saliente, como o `cut_ai`: instável entre fotogramas. _(c)_ Detetar quem fala: exigiria cruzar som e imagem, fora do tempo disponível.],
+  [_(a)_ Corte ao centro (origem): perde o sujeito. _(b)_ Zona mais saliente, como o `cut_ai`: instável entre fotogramas. _(c)_ Posições marcadas pelo utilizador (PL3-G7): trabalho manual em cada vídeo. _(d)_ Detetar quem fala: exigiria cruzar som e imagem, fora do tempo disponível.],
   [Movimento suave e sem atraso, com corte imediato quando o plano muda.],
   [O vídeo é descodificado duas vezes. Segue apenas rostos. Legendas postas antes são cortadas, e a interface avisa.],
   [`062ee2a`])
