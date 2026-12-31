@@ -22,7 +22,7 @@ from fractions import Fraction
 import numpy as np
 from PIL import Image
 
-from effects import ANONYMIZE, SUPPORTED, UnsupportedEffect, apply_frame_effects
+from effects import ANONYMIZE, REFRAME, SUPPORTED, UnsupportedEffect, apply_frame_effects
 
 # Preview: only the first seconds
 PREVIEW_SECONDS = float(os.getenv("VIDEO_PREVIEW_SECONDS", "3"))
@@ -169,6 +169,9 @@ def validate_tools(tools: list) -> None:
         if extractors != [len(tools) - 1]:
             raise InvalidExtraction("Frame extraction must appear once, at the end of the pipeline")
         validate_params(tools[-1].get("params", {}))
+    if sum(tool.get("procedure") == REFRAME for tool in tools) > 1:
+        from vision.reframe import InvalidReframe
+        raise InvalidReframe("Only one reframe tool is allowed")
     for tool in tools:
         if tool.get("procedure") == "remove_silences":
             from silence import validate_params as validate_silence
@@ -176,6 +179,9 @@ def validate_tools(tools: list) -> None:
         elif tool.get("procedure") == ANONYMIZE:
             from vision.hide import validate_params as validate_anonymization
             validate_anonymization(tool.get("params"))
+        elif tool.get("procedure") == REFRAME:
+            from vision.reframe import validate_params as validate_reframe
+            validate_reframe(tool.get("params"))
         elif tool.get("procedure") not in SUPPORTED | {"subtitles", "extract_frames"}:
             raise UnsupportedEffect(
                 f"Effect '{tool.get('procedure')}' is not available for video"
@@ -213,14 +219,24 @@ def _process_video(input_path: str, output_path: str, tools: list,
         "-f", "rawvideo", "-pix_fmt", "rgb24", "-",
     ]
 
-    # Things are hidden in the original picture, where they are easiest to find, so it
-    # does not matter which effects come before.
-    anonymizer, analysis = None, 0
+    # Tools that look at the video before it is rendered
+    anonymizer = reframer = None
+    before, after = tools, []  # the effects on each side of the reframing
     if any(tool.get("procedure") == ANONYMIZE for tool in tools):
+        # Things are hidden in the original picture, where they are easiest to find, so
+        # it does not matter which effects come before.
         from anonymize import Anonymizer
-        anonymizer, analysis = Anonymizer([t for t in tools if t.get("procedure") == ANONYMIZE]), 60
-        anonymizer.analyse(source, timeline, info, expected_frames,
-                           lambda done: progress_cb and progress_cb(int(done * analysis)))
+        anonymizer = Anonymizer([t for t in tools if t.get("procedure") == ANONYMIZE])
+    for index, tool in enumerate(tools):
+        if tool.get("procedure") == REFRAME:
+            from reframe import Reframer
+            before, after = tools[:index], tools[index + 1:]
+            reframer = Reframer(tool, before)
+    analysers = [a for a in (anonymizer, reframer) if a]
+    analysis = {0: 0, 1: 60, 2: 75}[len(analysers)]  # % of the progress
+    for index, analyser in enumerate(analysers):
+        analyser.analyse(source, timeline, info, expected_frames, lambda done, index=index: progress_cb and
+                         progress_cb(int((index + done) * analysis / len(analysers))))
 
     os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
     tmp_out = output_path + ".part.mp4"
@@ -242,7 +258,9 @@ def _process_video(input_path: str, output_path: str, tools: list,
                 frame = Image.fromarray(pixels)
             else:
                 frame = Image.frombytes("RGB", (w, h), raw)
-            out = apply_frame_effects(frame, tools)
+            out = apply_frame_effects(frame, before)
+            if reframer:
+                out = apply_frame_effects(reframer.apply(frames, out), after)
 
             if encoder is None:
                 encoder = _start_encoder(input_path, tmp_out, out.size, info,
@@ -282,8 +300,11 @@ def _process_video(input_path: str, output_path: str, tools: list,
 
     result = probe(output_path)
     result["frames"] = frames
-    if anonymizer:
-        result["notice"], result["unused_ops"] = anonymizer.outcome()
+    if analysers:
+        notices, unused = zip(*(analyser.outcome() for analyser in analysers))
+        result["unused_ops"] = sum(unused)
+        if any(notices):
+            result["notice"] = " ".join(filter(None, notices))
     return result
 
 

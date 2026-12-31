@@ -60,7 +60,10 @@ TIME_EFFECTS = {"trim", "speed"}
 # Needs to look at the whole video first: done before the other effects (anonymize.py)
 ANONYMIZE = "anonymize"
 
-SUPPORTED = set(FRAME_EFFECTS) | TIME_EFFECTS | {ANONYMIZE}
+# Also looks at the whole video first, but is applied in its place (reframe.py)
+REFRAME = "reframe"
+
+SUPPORTED = set(FRAME_EFFECTS) | TIME_EFFECTS | {ANONYMIZE, REFRAME}
 
 
 class UnsupportedEffect(Exception):

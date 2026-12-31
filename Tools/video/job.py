@@ -27,6 +27,7 @@ CODES = {
     "crashed": 2008,
     # 2009: no worker could finish it (projects/utils/project_msg.js)
     "invalid_anonymization": 2010,
+    "invalid_reframe": 2011,
 }
 
 STOP_GRACE = 5  # s between asking a job to stop and killing it
@@ -132,11 +133,12 @@ def main():
     from effects import UnsupportedEffect
     from silence import InvalidSilence
     from vision.hide import InvalidAnonymization
+    from vision.reframe import InvalidReframe
     from video_processor import InvalidSpeed, InvalidTrim, InvalidVideo, process_video
 
     names = {UnsupportedEffect: "unsupported_effect", InvalidTrim: "invalid_trim",
              InvalidSpeed: "invalid_speed", InvalidVideo: "invalid_video", InvalidSilence: "invalid_silence",
-             InvalidAnonymization: "invalid_anonymization"}
+             InvalidAnonymization: "invalid_anonymization", InvalidReframe: "invalid_reframe"}
     try:
         result = process_video(request["input"], request["output"], request["tools"],
                                preview=request["preview"],
