@@ -21,6 +21,18 @@ die() { echo "error: $*" >&2; exit 1; }
 log() { echo "==> $*"; }
 
 # rsync calls this script back as its remote shell: <script> __rsh <host> <command...>
+# Without NumPy, gcloud limits uploads through the tunnel to about 2 MB/s
+use_numpy() {
+  local venv="${XDG_CACHE_HOME:-$HOME/.cache}/picturas-vm/venv"
+  if [[ ! -e "$venv/ready" ]]; then
+    log "Preparing a faster tunnel (once)" >&2
+    { python3 -m venv "$venv" && "$venv/bin/pip" install -q numpy && touch "$venv/ready"; } >/dev/null 2>&1 ||
+      { echo "warning: NumPy could not be installed, uploads will be slower" >&2; return 0; }
+  fi
+  export CLOUDSDK_PYTHON="$venv/bin/python3" CLOUDSDK_PYTHON_SITEPACKAGES=1
+}
+case "${1:-}" in up | deploy | tunnel | ssh) use_numpy ;; esac
+
 if [[ "${1:-}" == "__rsh" ]]; then
   shift 2
   exec gcloud compute ssh "$VM_NAME" --tunnel-through-iap --quiet --command "$*"
